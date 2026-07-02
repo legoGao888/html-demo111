@@ -1,0 +1,3099 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>部门业务全景 · 销售激励 AI 系统</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --ink: #0f2340;
+    --ink-2: #1a3a5c;
+    --ink-3: #2c5c8a;
+    --gold: #c9a961;
+    --gold-2: #b8924a;
+    --line: #e5e9f0;
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --mute: #6b7280;
+    --ok: #16a34a;
+    --down: #dc2626;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: var(--bg); color: var(--ink); }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  /* 顶栏 */
+  .topbar {
+    background: linear-gradient(135deg, #0f2340 0%, #1a3a5c 50%, #2c5c8a 100%);
+    color: white; padding: 18px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 14px rgba(15,35,64,0.18);
+    flex-wrap: wrap; gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .topbar::before {
+    content: ""; position: absolute; top: -50%; right: -10%;
+    width: 360px; height: 360px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,169,97,0.18), transparent 70%);
+    pointer-events: none;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; position: relative; }
+  .brand .logo {
+    font-size: 28px; width: 46px; height: 46px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-2));
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(201,169,97,0.4);
+  }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+  .brand small { font-size: 12px; opacity: 0.75; display: block; margin-top: 2px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; position: relative; }
+  .ghost-btn {
+    background: rgba(255,255,255,0.1); color: white;
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 6px 14px; border-radius: 16px;
+    font-size: 12px; cursor: pointer; text-decoration: none;
+    transition: all 0.2s;
+  }
+  .ghost-btn:hover { background: rgba(255,255,255,0.18); }
+
+  main { max-width: 1440px; margin: 24px auto; padding: 0 24px 60px; }
+
+  /* 卡片 */
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 22px 26px;
+    box-shadow: 0 1px 3px rgba(15,35,64,0.06), 0 6px 20px rgba(15,35,64,0.04);
+    margin-bottom: 20px;
+    border: 1px solid rgba(229,233,240,0.6);
+  }
+  .card h2 {
+    font-size: 17px; font-weight: 700; color: var(--ink-2);
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .card h2 .icon { font-size: 18px; }
+  .card h2 .h2-en { font-size: 11px; color: var(--mute); font-weight: 500; letter-spacing: 1px; text-transform: uppercase; }
+  .card h2 .badge {
+    font-size: 11px; color: var(--mute); font-weight: 500;
+    margin-left: auto;
+    background: #f5f7fb; border: 1px solid var(--line); padding: 2px 10px; border-radius: 10px;
+  }
+
+  /* 输入 + 控制栏 */
+  .control-bar {
+    display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 12px; align-items: stretch;
+  }
+  @media (max-width: 980px) { .control-bar { grid-template-columns: 1fr; } }
+  .upload-area {
+    border: 1.5px dashed #b9c8da;
+    background: #f8fbff;
+    padding: 14px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--ink-2);
+    display: flex; align-items: center; gap: 10px;
+    transition: all 0.2s;
+    min-height: 56px;
+  }
+  .upload-area:hover { border-color: var(--ink-3); background: #eef4fb; }
+  .upload-area.loaded {
+    background: #ecfdf5; border-color: var(--ok); border-style: solid; color: #047857;
+  }
+  .upload-area input { display: none; }
+  .upload-area .up-emoji { font-size: 22px; }
+  .upload-area .up-text { font-size: 13px; font-weight: 500; }
+  .upload-area .up-hint { font-size: 11px; color: var(--mute); }
+
+  .ctrl-field {
+    background: #f8fbff; border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 4px; justify-content: center;
+    min-height: 56px;
+  }
+  .ctrl-field label { font-size: 11px; color: var(--mute); font-weight: 600; letter-spacing: 0.3px; }
+  .ctrl-field select, .ctrl-field input {
+    border: none; background: transparent; padding: 0; font-size: 13px;
+    color: var(--ink); width: 100%; outline: none;
+  }
+  .ctrl-field select { cursor: pointer; }
+  .ctrl-field .ctrl-val { font-weight: 600; }
+  .ctrl-btn {
+    background: linear-gradient(135deg, var(--ink-2), var(--ink-3));
+    color: white; border: none;
+    padding: 0 28px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    cursor: pointer; min-height: 56px;
+    box-shadow: 0 4px 12px rgba(26,58,92,0.25);
+    transition: transform 0.15s, box-shadow 0.2s;
+  }
+  .ctrl-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(26,58,92,0.32); }
+  .ctrl-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .demo-row {
+    margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-size: 12px; color: var(--mute);
+  }
+  .demo-row .demo-link { color: var(--ink-3); cursor: pointer; text-decoration: underline; }
+
+  /* KPI 大数字 */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 6px;
+  }
+  .kpi-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15,35,64,0.08); }
+  .kpi-card::before {
+    content: ""; position: absolute; top: 0; left: 0;
+    width: 4px; height: 100%; background: var(--ink-3);
+  }
+  .kpi-card.gold::before { background: linear-gradient(180deg, var(--gold), var(--gold-2)); }
+  .kpi-card .k-label {
+    font-size: 12px; color: var(--mute); font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .kpi-card .k-value {
+    font-size: 28px; font-weight: 800; color: var(--ink);
+    margin-top: 6px; line-height: 1.1;
+    font-feature-settings: "tnum" 1;
+  }
+  .kpi-card .k-value .unit { font-size: 14px; color: var(--mute); margin-left: 4px; font-weight: 500; }
+  .kpi-card .k-sub { font-size: 11px; color: var(--mute); margin-top: 6px; }
+  .kpi-card .delta {
+    display: inline-flex; align-items: center; gap: 2px;
+    font-size: 12px; font-weight: 600; margin-top: 4px;
+    padding: 1px 8px; border-radius: 10px;
+  }
+  .delta.up { background: #ecfdf5; color: var(--ok); }
+  .delta.down { background: #fef2f2; color: var(--down); }
+  .delta.flat { background: #f3f4f6; color: var(--mute); }
+
+  /* 板块三标题 */
+  .section-title {
+    margin: 32px 6px 12px; display: flex; align-items: baseline; gap: 10px;
+  }
+  .section-title h2 {
+    font-size: 18px; color: var(--ink); font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title h2 .num {
+    width: 26px; height: 26px; background: var(--ink-2); color: white;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .section-title .sub { font-size: 12px; color: var(--mute); }
+  .section-title .tag-info {
+    margin-left: auto; font-size: 11px; color: var(--mute);
+    background: #f5f7fb; border: 1px solid var(--line); padding: 2px 10px; border-radius: 10px;
+  }
+
+  /* 可视化网格 */
+  .viz-grid {
+    display: grid; gap: 18px;
+  }
+  .viz-grid.cols-2 { grid-template-columns: 1.4fr 1fr; }
+  .viz-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .viz-grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 900px) {
+    .viz-grid.cols-2, .viz-grid.cols-3, .viz-grid.cols-4 { grid-template-columns: 1fr; }
+  }
+  .viz {
+    background: white; border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px 20px;
+  }
+  .viz h3 {
+    font-size: 14px; color: var(--ink); font-weight: 700;
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .viz h3 .sub { font-size: 11px; color: var(--mute); font-weight: 500; }
+  .viz svg { width: 100%; height: auto; display: block; }
+  .viz .empty {
+    text-align: center; padding: 40px 20px; color: #b0b6c0; font-size: 13px;
+    border: 1px dashed var(--line); border-radius: 8px; background: #fafbfd;
+  }
+
+  /* 数字简表 */
+  .num-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .num-table th, .num-table td {
+    text-align: left; padding: 9px 10px;
+    border-bottom: 1px solid var(--line);
+    font-feature-settings: "tnum" 1;
+  }
+  .num-table th {
+    color: var(--mute); font-weight: 600; font-size: 11px; letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .num-table td.num { text-align: right; }
+  .num-table tr:last-child td { border-bottom: none; }
+  .num-table .htr:hover { background: #fafbfd; }
+
+  /* 团队列表 */
+  .team-list { display: flex; flex-direction: column; gap: 14px; }
+  .team-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #fafbfd 100%);
+  }
+  .team-card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .team-card-head .dept { font-weight: 700; color: var(--ink); font-size: 14px; }
+  .team-card-head .bar {
+    flex: 1; margin: 0 14px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden;
+  }
+  .team-card-head .bar > div { height: 100%; background: linear-gradient(90deg, var(--ink-2), var(--ink-3)); border-radius: 3px; transition: width 0.5s; }
+  .team-card-head .bar > div.down { background: linear-gradient(90deg, var(--down), #f87171); }
+  .team-card-head .pct { font-size: 13px; font-weight: 700; color: var(--ink); font-feature-settings: "tnum" 1; }
+  .team-card-head .pct.up { color: var(--ok); }
+  .team-card-head .pct.down { color: var(--down); }
+  .team-stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    font-size: 12px; color: var(--mute);
+  }
+  .team-stats b { display: block; font-size: 16px; color: var(--ink); font-weight: 700; margin-top: 2px; font-feature-settings: "tnum" 1; }
+
+  /* AI 报告 */
+  .ai-report {
+    background: linear-gradient(135deg, #f8fbfd 0%, #f0f5fa 100%);
+    border-radius: 12px; padding: 22px 24px;
+  }
+  .ai-report .placeholder { text-align: center; color: #aab2bd; padding: 30px 0; font-size: 13px; }
+  .ai-report h3 { font-size: 17px; color: var(--ink-2); margin-bottom: 14px; font-weight: 700; }
+  .ai-report .report-body {
+    font-size: 14px; line-height: 1.85; color: #2d3748;
+    background: white; padding: 16px 20px; border-radius: 8px; margin-bottom: 16px;
+    border-left: 4px solid var(--ink-3);
+    white-space: pre-wrap;
+  }
+  .ai-report .tips { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .ai-report .tips li {
+    background: white; padding: 12px 16px; border-radius: 8px; font-size: 13px; color: #2d3748;
+    border-left: 3px solid var(--gold);
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .ai-report .tips li::before {
+    content: "💡"; flex-shrink: 0;
+  }
+  .ai-report .mode-tag {
+    display: inline-block; padding: 2px 10px; border-radius: 10px;
+    font-size: 11px; margin-left: 10px; font-weight: 600;
+  }
+  .ai-report .mode-tag.deepseek { background: #d1fae5; color: var(--ok); }
+  .ai-report .mode-tag.template { background: #fef3c7; color: #92400e; }
+  .ai-report .ai-actions {
+    display: flex; gap: 8px; margin-top: 14px;
+  }
+  .ai-report .ai-actions button {
+    background: white; border: 1px solid var(--line); padding: 8px 14px;
+    border-radius: 8px; font-size: 12px; cursor: pointer; color: var(--ink-2);
+    transition: all 0.15s;
+  }
+  .ai-report .ai-actions button:hover { background: #f0f5fa; border-color: var(--ink-3); }
+
+  /* AI 对话区 */
+  .chip {
+    display:inline-block; padding:6px 12px; background:#fff; border:1px solid #d6dde6;
+    border-radius:16px; font-size:12px; color:#1e88e5; cursor:pointer;
+    transition:all 0.15s; user-select:none;
+  }
+  .chip:hover { background:#e3f2fd; border-color:#1e88e5; }
+  .chat-msg.user {
+    align-self:flex-end; max-width:85%; background:linear-gradient(135deg,#1e88e5,#5e35b1);
+    color:#fff; border-radius:10px; padding:10px 14px; font-size:13px; line-height:1.6;
+  }
+  .chat-msg.ai {
+    align-self:flex-start; max-width:85%; background:#fff; border:1px solid #e3e8ef;
+    border-radius:10px; padding:10px 14px; font-size:13px; line-height:1.6; color:#1a2942;
+  }
+  .chat-msg.thinking {
+    background:#f5f5f5; color:#888; font-style:italic;
+  }
+  .chat-msg b { color:#1e88e5; }
+
+  /* 空状态 */
+  .empty-state {
+    text-align: center; padding: 48px 20px; color: #aab2bd; font-size: 14px;
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.6; }
+  .empty-state .hint { font-size: 12px; margin-top: 6px; color: #c5cad3; }
+
+  /* 状态条 */
+  .status-msg { margin-top: 10px; font-size: 13px; min-height: 18px; }
+  .status-msg.ok { color: var(--ok); }
+  .status-msg.err { color: var(--down); }
+  .status-msg.loading { color: var(--ink-3); }
+
+  /* 弹窗 */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15,35,64,0.45);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+    backdrop-filter: blur(2px);
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: white; border-radius: 14px; padding: 26px;
+    width: 90%; max-width: 480px;
+    box-shadow: 0 20px 60px rgba(15,35,64,0.3);
+  }
+  .modal h3 { color: var(--ink-2); margin-bottom: 10px; font-size: 16px; }
+  .modal p { font-size: 13px; color: var(--mute); margin-bottom: 16px; line-height: 1.6; }
+  .modal input {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+    font-size: 14px; margin-top: 4px; outline: none;
+  }
+  .modal input:focus { border-color: var(--ink-3); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+  .modal-actions .btn { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
+  .modal-actions .btn-primary { background: linear-gradient(135deg, var(--ink-2), var(--ink-3)); color: white; }
+  .modal-actions .btn-ghost { background: white; color: var(--ink-2); border: 1px solid var(--line); }
+
+  /* 渐显动画 */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* 数据预览表格 */
+  .data-preview-tools {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+  }
+  .data-preview-tools input {
+    flex: 1; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+    font-size: 13px; outline: none;
+  }
+  .data-preview-tools input:focus { border-color: var(--ink-3); }
+  .data-preview-hint { font-size: 11px; color: var(--mute); }
+  .data-preview-wrap {
+    max-height: 380px; overflow: auto; border: 1px solid var(--line); border-radius: 8px;
+  }
+  .data-preview-table {
+    width: 100%; border-collapse: collapse; font-size: 12px; font-feature-settings: "tnum" 1;
+    background: white;
+  }
+  .data-preview-table th, .data-preview-table td {
+    padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .data-preview-table th {
+    background: #f8fbff; color: var(--mute); font-weight: 700;
+    font-size: 11px; letter-spacing: 0.3px; text-transform: uppercase;
+    position: sticky; top: 0; z-index: 1; cursor: pointer; user-select: none;
+  }
+  .data-preview-table th:hover { background: #eef4fb; color: var(--ink-2); }
+  .data-preview-table tbody tr:hover { background: #fafbfd; }
+  .data-preview-table .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-size: 11px; font-weight: 600;
+  }
+  .data-preview-table .badge.bd { background: #dbeafe; color: #1d4ed8; }
+  .data-preview-table .badge.planner { background: #fce7f3; color: #be185d; }
+  .data-preview-table .badge.unknown { background: #f3f4f6; color: #6b7280; }
+  .data-preview-table .badge.valid { background: #d1fae5; color: #047857; }
+  .data-preview-table .badge.invalid { background: #fee2e2; color: #b91c1c; }
+  .data-preview-table .num { text-align: right; }
+  .data-preview-table th.sort-asc::after { content: " ▲"; color: var(--ink-3); }
+  .data-preview-table th.sort-desc::after { content: " ▼"; color: var(--ink-3); }
+
+  /* SVG tooltip */
+  .chart-tip {
+    position: absolute; pointer-events: none;
+    background: rgba(15,35,64,0.95); color: white;
+    padding: 8px 12px; border-radius: 6px; font-size: 12px;
+    line-height: 1.5; z-index: 50; max-width: 240px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .chart-tip.show { opacity: 1; }
+  .chart-tip .tip-title { font-weight: 700; color: var(--gold); margin-bottom: 2px; }
+  .chart-tip .tip-row { display: flex; justify-content: space-between; gap: 12px; }
+  .chart-tip .tip-label { color: rgba(255,255,255,0.7); }
+  .chart-tip .tip-val { font-weight: 700; font-feature-settings: tnum; }
+
+  /* 趋势图增长率行 */
+  .growth-row {
+    display: flex; justify-content: space-around; align-items: center;
+    font-size: 11px; padding: 6px 0 0; min-height: 22px;
+  }
+  .growth-row .gr-item {
+    display: flex; flex-direction: column; align-items: center;
+    color: var(--mute);
+  }
+  .growth-row .gr-item .gr-num {
+    font-weight: 700; font-feature-settings: tnum;
+  }
+  .growth-row .gr-item .gr-num.up { color: var(--ok); }
+  .growth-row .gr-item .gr-num.down { color: var(--down); }
+  .growth-row .gr-item .gr-num.flat { color: var(--mute); }
+
+  /* 件均/平均折标率 大数字卡片(数字+趋势) */
+  .metric-card {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 8px 0;
+  }
+  .metric-card .mc-value {
+    font-size: 30px; font-weight: 800; color: var(--ink);
+    line-height: 1.1; font-feature-settings: tnum;
+  }
+  .metric-card .mc-unit { font-size: 14px; color: var(--mute); margin-left: 4px; font-weight: 500; }
+  .metric-card .mc-sub { font-size: 11px; color: var(--mute); margin-top: 4px; }
+  .metric-card svg { display: block; margin: 8px auto 0; }
+
+  .card, .kpi-card, .viz { animation: fadeUp 0.4s ease-out; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="logo">🏢</span>
+    <div>
+      <h1>部门业务全景 <span style="color:var(--gold);">·</span> v1</h1>
+      <small>三大板块 · 核心指标全景看板(产能 · 产品 · 团队)</small>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="ghost-btn" onclick="openKeyModal()">🔑 DeepSeek Key</button>
+    <a class="ghost-btn" href="index.html">← 返回首页</a>
+  </div>
+</div>
+
+<main>
+  <!-- 数据 + 控制 -->
+  <div class="card">
+    <h2>
+      <span class="icon">📥</span>
+      数据接入 & 控制
+      <span class="badge" id="year-tag">数据范围:-</span>
+    </h2>
+
+    <div class="control-bar">
+      <label class="upload-area" id="upload-area">
+        <input type="file" id="file-input" accept=".xlsx,.xls,.csv" />
+        <div class="up-emoji">📊</div>
+        <div style="flex:1;">
+          <div class="up-text" id="upload-text">点击或拖拽上传 Excel</div>
+          <div class="up-hint">需含:投保日期 / 保司 / 产品 / 折标业绩 / FYP / BD/规划师 / 部门 / 缴费期间 / 保费币种 / 保单状态</div>
+        </div>
+      </label>
+
+      <div class="ctrl-field">
+        <label>分析粒度</label>
+        <select id="range-mode">
+          <option value="year">按年度</option>
+          <option value="month">按月度</option>
+          <option value="week">按周度</option>
+        </select>
+      </div>
+
+      <div class="ctrl-field">
+        <label>分析日期</label>
+        <input type="date" id="range-anchor" value="2026-06-30" />
+      </div>
+
+      <div class="ctrl-field">
+        <label>对比模式</label>
+        <select id="compare-mode">
+          <option value="yoy">同比(去年同期)</option>
+          <option value="mom">环比(上一期)</option>
+          <option value="none">不对比</option>
+        </select>
+      </div>
+
+      <button class="ctrl-btn" id="refresh-btn" onclick="renderAll()" disabled>🚀 刷新看板</button>
+    </div>
+
+    <div class="demo-row">
+      <span>还没数据?</span>
+      <span class="demo-link" onclick="loadDemoData()">📦 载入示例数据(即刻预览)</span>
+      <span>·</span>
+      <span class="demo-link" onclick="exportDemoTemplate()">📑 下载 Excel 模板(含列名说明)</span>
+      <span style="margin-left:auto;">💡 团队指标的目标自动从 02-个人业绩智推 的「目标管理」读取</span>
+    </div>
+    <div id="status" class="status-msg"></div>
+  </div>
+
+  <!-- 数据预览 -->
+  <div class="card" id="data-preview-card" style="display:none;">
+    <h2>
+      <span class="icon">📋</span>
+      已上传数据预览
+      <span class="h2-en" id="data-preview-summary">-</span>
+    </h2>
+    <div class="data-preview-tools">
+      <input id="data-search" type="text" placeholder="🔍 搜索 BD/规划师 / 部门 / 保司 / 产品..." />
+      <span class="data-preview-hint">最多预览前 200 条 · 点击列头可排序</span>
+    </div>
+    <div class="data-preview-wrap">
+      <table class="data-preview-table" id="data-preview-table">
+        <thead><tr id="data-preview-head"></tr></thead>
+        <tbody id="data-preview-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- KPI 总览(数字带同比/环比) -->
+  <div class="card">
+    <h2>
+      <span class="icon">📈</span>
+      核心指标快照
+      <span class="h2-en">KEY METRICS</span>
+    </h2>
+    <div id="kpi-area">
+      <div class="empty-state">
+        <div class="icon">📊</div>
+        <div>上传数据后,这里会出现 6 大核心指标的快照</div>
+        <div class="hint">产能 × 2 + BD 三件套 + 规划师三件套</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 产能 ========== -->
+  <div class="section-title">
+    <h2><span class="num">1</span>📈 产能(趋势 + 增长率)</h2>
+    <span class="sub" id="cap-sub">趋势:按投保月;规则:<b>不区分保单状态</b></span>
+    <span class="tag-info" id="cap-tag">-</span>
+  </div>
+
+  <div class="viz-grid cols-3">
+    <div class="viz">
+      <h3>📈 件数趋势 <span class="sub" id="cap-cnt-sub">保单号计数</span></h3>
+      <div id="viz-件数">暂无</div>
+    </div>
+    <div class="viz">
+      <h3>📈 FYP 趋势 <span class="sub" id="cap-fyp-sub">保费 (USD)</span></h3>
+      <div id="viz-FYP">暂无</div>
+    </div>
+    <div class="viz">
+      <h3>📈 折标业绩趋势 <span class="sub" id="cap-biz-sub">标保</span></h3>
+      <div id="viz-标保">暂无</div>
+    </div>
+  </div>
+
+  <div class="viz-grid cols-1" style="grid-template-columns: 1fr; margin-top:18px;">
+    <div class="viz">
+      <h3>📊 部门合计 + 按部门拆分(多线)<span class="sub" id="cap-dept-sub">折标业绩 · 厚线=合计 / 细线=部门</span></h3>
+      <div id="viz-部门趋势">暂无</div>
+    </div>
+  </div>
+
+  <!-- ========== 产品 ========== -->
+  <div class="section-title">
+    <h2><span class="num">2</span>📦 产品(结构 + 效率)</h2>
+    <span class="sub">规则:<b>不区分保单状态</b></span>
+    <span class="tag-info" id="prod-tag">-</span>
+  </div>
+
+  <div class="viz-grid cols-2">
+    <div class="viz">
+      <h3>🥇 保司 Top 5 <span class="sub">件数 / FYP / 标保 三视图</span></h3>
+      <div id="viz-保司">暂无</div>
+    </div>
+    <div class="viz">
+      <h3>🥇 产品 Top 5 <span class="sub">件数 / FYP / 标保 三视图</span></h3>
+      <div id="viz-产品">暂无</div>
+    </div>
+  </div>
+
+  <div class="viz-grid cols-2" style="margin-top:18px;">
+    <div class="viz">
+      <h3>📊 缴费期限分布 <span class="sub">趸交 / 2年 / 3年 / 5年 / 10年及以上</span></h3>
+      <div id="viz-缴费期">暂无</div>
+    </div>
+    <div class="viz">
+      <h3>💱 货币结构 <span class="sub">USD / HKD / RMB / 其他 - 件数占比</span></h3>
+      <div id="viz-货币">暂无</div>
+    </div>
+  </div>
+
+  <div class="viz-grid cols-3" style="margin-top:18px;">
+    <div class="viz">
+      <h3>⚖️ 平均折标率 <span class="sub">标保 ÷ FYP</span></h3>
+      <div id="viz-折标率">暂无</div>
+    </div>
+    <div class="viz">
+      <h3>💵 件均 FYP <span class="sub">FYP ÷ 件数</span></h3>
+      <div id="viz-件均FYP">暂无</div>
+    </div>
+    <div class="viz">
+      <h3>💵 件均标保 <span class="sub">折标业绩 ÷ 件数</span></h3>
+      <div id="viz-件均标保">暂无</div>
+    </div>
+  </div>
+
+  <!-- ========== 团队 ========== -->
+  <div class="section-title">
+    <h2><span class="num">3</span>👥 团队(人均 + 集中度)</h2>
+    <span class="sub">规则:<b>签单维度</b>(只看 未繳費 / 已繳費 / 已承保)</span>
+    <span class="tag-info" id="team-tag">-</span>
+  </div>
+
+  <div class="viz-grid cols-2">
+    <div class="viz">
+      <h3>👤 人均业绩 <span class="sub">部门内总标保 ÷ 部门内人数</span></h3>
+      <div id="viz-人均">暂无</div>
+    </div>
+    <div class="viz">
+      <h3>✅🆗 达标率 / 及格率 <span class="sub">部门 × 两个阈值</span></h3>
+      <div id="viz-达标率">暂无</div>
+    </div>
+  </div>
+
+  <div class="viz-grid cols-2" style="margin-top:18px;">
+    <div class="viz">
+      <h3>🏆 Top 3 BD(业务拓展)<span class="sub">渠道拓展一部/二部 · 折标业绩</span></h3>
+      <div id="viz-Top3BD">暂无</div>
+    </div>
+    <div class="viz">
+      <h3>🏆 Top 3 规划师 <span class="sub">咨询顾问一部 · 折标业绩</span></h3>
+      <div id="viz-Top3Planner">暂无</div>
+    </div>
+  </div>
+
+  <div class="viz-grid cols-2" style="margin-top:18px;">
+    <div class="viz">
+      <h3>📐 业绩标准差 <span class="sub">小=集中 / 大=分散</span></h3>
+      <div id="viz-标准差">暂无</div>
+    </div>
+    <div class="viz">
+      <h3>📊 完成率分布 <span class="sub">0-60 / 60-100 / 100-150 / 150+ 四段</span></h3>
+      <div id="viz-完成率分布">暂无</div>
+    </div>
+  </div>
+
+  <!-- ========== AI 业务分析 ========== -->
+  <div class="card" style="margin-top:36px;">
+    <h2>
+      <span class="icon">🤖</span>
+      AI 数据分析师
+      <span id="ai-mode-tag"></span>
+      <span class="h2-en">DEEPSEEK / TEMPLATE</span>
+    </h2>
+    <div id="ai-area" class="ai-report">
+      <div class="placeholder">📊 三个板块的指标就绪后,点击下方按钮,AI 会从「产能 / 产品 / 团队」三个维度输出一份综合业务分析报告<br><br>
+        <span style="color:#888;font-size:12px;">包含:亮点 / 风险 / 行动建议 3-5 条</span>
+      </div>
+      <div class="ai-actions" style="justify-content:center;">
+        <button onclick="aiAnalyze()" id="ai-btn">🚀 生成部门业务分析报告</button>
+        <button onclick="copyReport()">📋 复制报告</button>
+      </div>
+    </div>
+
+    <!-- ===== AI 对话区 ===== -->
+    <div id="ai-chat-section" style="margin-top:24px;border-top:1px dashed #d6dde6;padding-top:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:16px;color:#1a2942;">💬 跟 AI 聊聊数据</h3>
+        <span style="font-size:12px;color:#888;">未配 DeepSeek Key 也能查（X 人 X 月几单 / 总业绩 / Top 等）；配了 Key 可问任意开放式问题（如"推测 6 月能达多少"）</span>
+      </div>
+
+      <!-- 快捷问题 chips -->
+      <div id="quick-questions" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <span class="chip" onclick="askQuick(this)">哪个部门达标率最低？</span>
+        <span class="chip" onclick="askQuick(this)">Top 3 BD 是谁？</span>
+        <span class="chip" onclick="askQuick(this)">件均 FYP 是多少？</span>
+        <span class="chip" onclick="askQuick(this)">哪个保司贡献最大？</span>
+        <span class="chip" onclick="askQuick(this)">5 年期缴费占多少？</span>
+        <span class="chip" onclick="askQuick(this)">销售类型分布怎样？</span>
+        <span class="chip" onclick="askQuick(this)">跟上月比怎么样？</span>
+        <span class="chip" onclick="askQuick(this)">哪个销售最该被激励？</span>
+        <span class="chip" onclick="askQuick(this)">李雪 2026-05 几单？</span>
+        <span class="chip" onclick="askQuick(this)">李雪 总共几单？</span>
+      </div>
+
+      <!-- 对话消息列表 -->
+      <div id="chat-messages" style="max-height:420px;overflow-y:auto;border:1px solid #e3e8ef;border-radius:8px;padding:14px;background:#fafbfc;display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
+        <div class="chat-msg ai" style="align-self:flex-start;max-width:85%;background:#fff;border:1px solid #e3e8ef;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.6;color:#1a2942;">
+          你好！我是你的业务数据分析师 🤖<br>你问什么我查什么——「李雪 2026-05 几单？」「哪个部门最该被激励？」「本月总保费多少？」<br>也可以点上面的快捷问题。
+        </div>
+      </div>
+
+      <!-- 输入框 -->
+      <div style="display:flex;gap:8px;">
+        <input id="chat-input" type="text" placeholder="问问关于数据的任何问题…(Enter 发送)" style="flex:1;padding:10px 14px;border:1px solid #d6dde6;border-radius:8px;font-size:14px;outline:none;" />
+        <button onclick="sendChat()" id="chat-send" style="padding:10px 22px;background:linear-gradient(135deg,#1e88e5,#5e35b1);color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-weight:600;">发送</button>
+        <button onclick="clearChat()" style="padding:10px 14px;background:#fff;border:1px solid #d6dde6;border-radius:8px;font-size:13px;cursor:pointer;color:#666;">清空</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- API Key 弹窗 -->
+<div class="modal-bg" id="key-modal">
+  <div class="modal">
+    <h3>🔑 配置 DeepSeek API Key</h3>
+    <p>用于 AI 报告生成,<b>仅保存在你浏览器本地</b>。不填也能用,AI 会自动降级到预设模板。</p>
+    <input id="deepseek-key" type="password" placeholder="sk-xxxxxxxxxxxxxxxxxx" />
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeKeyModal()">取消</button>
+      <button class="btn-primary" onclick="saveKey()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===========================================
+// === 状态 / 工具 ===
+// ===========================================
+let rawRows = [];
+let rangeMode = 'year';      // 'year' | 'month' | 'week'
+let rangeAnchor = '2026-06-30';  // 错定日期(从那里推 本期 / 同比 / 环比)
+let compareMode = 'yoy';     // 'yoy' | 'mom' | 'none'
+let cols = {};
+let lastReport = null;
+let lastReportText = '';
+let dataPreviewSort = { col: null, asc: true };
+
+// 有效保单状态(仅团队维度用)
+const VALID_STATUS = ['未繳費', '已繳費', '已承保', '未缴费', '未缴', '已承', '已缴'];
+
+// 销售类型定义
+// BD 部门 = 渠道拓展一部、渠道拓展二部
+// 规划师部门 = 咨询顾问一部
+const BD_DEPTS = ['渠道拓展一部', '渠道拓展二部'];
+const PLANNER_DEPTS = ['咨询顾问一部'];
+function getSalesType(dept) {
+  const d = String(dept || '').trim();
+  if (BD_DEPTS.includes(d)) return 'BD';
+  if (PLANNER_DEPTS.includes(d)) return '规划师';
+  return '未知';
+}
+
+function $(id) { return document.getElementById(id); }
+function fmt(n, d = 0) { return (n || 0).toLocaleString('zh-CN', { maximumFractionDigits: d, minimumFractionDigits: d }); }
+function fmtMoney(n, d = 0) { return '$' + fmt(n, d); }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function setStatus(type, msg) {
+  const el = $('status');
+  el.className = 'status-msg ' + type;
+  el.textContent = msg;
+}
+
+function openKeyModal() {
+  $('key-modal').classList.add('show');
+  $('deepseek-key').value = localStorage.getItem('ds_key') || '';
+}
+function closeKeyModal() { $('key-modal').classList.remove('show'); }
+function saveKey() {
+  const k = $('deepseek-key').value.trim();
+  if (k) localStorage.setItem('ds_key', k);
+  else localStorage.removeItem('ds_key');
+  closeKeyModal();
+  setStatus('ok', k ? '✅ API Key 已保存' : '✅ 已清空');
+}
+$('key-modal').addEventListener('click', e => { if (e.target.id === 'key-modal') closeKeyModal(); });
+
+// 列名自动匹配
+function findCol(row, candidates) {
+  const keys = Object.keys(row);
+  for (const c of candidates) {
+    const k = keys.find(kk => kk === c || kk.includes(c) || c.includes(kk));
+    if (k) return k;
+  }
+  return null;
+}
+
+// 归一化日期
+function normalizeDate(v) {
+  if (!v) return null;
+  if (typeof v === 'number') {
+    const d = XLSX.SSF.parse_date_code(v);
+    if (d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+  }
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m = s.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日?/);
+  if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  return null;
+}
+
+// 月份标签 (YYYY-MM)
+function monthOf(dateStr) { return dateStr ? dateStr.slice(0, 7) : null; }
+
+// 缴费期归一化(老板给的规则)
+// 缴费期归一化（老板原话规则）
+function normalizeTerm(v) {
+  if (v == null) return 'other';
+  const raw = String(v).trim();
+  if (!raw) return 'other';
+  // 提取“括号外的主体部分”作为主年期
+  // 5(1年預繳) → outer = '5'
+  // 5年(1年預繳) → outer = '5年'
+  // 5 (預繳2年) → outer = '5'
+  // 5年預繳 → outer = '5年預繳'
+  const outer = raw.split(/[(（]/)[0].trim();
+  // 提取外部分首个数字及其后跟的“年”
+  // 支持：5 / 5年 / 5年預繳 / 5年期 / 五年
+  const m = outer.match(/^(\d+)(年|期|期限|預繳)?/);
+  let main = 0;
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if ([2, 3, 5].includes(n)) main = n;
+  }
+  // 中文数字
+  if (main === 0) {
+    if (/^二/.test(outer)) main = 2;
+    else if (/^三/.test(outer)) main = 3;
+    else if (/^五/.test(outer)) main = 5;
+    else if (/^十/.test(outer)) main = 10;  // 十年
+  }
+  if (main === 2) return '2年';
+  if (main === 3) return '3年';
+  if (main === 5) return '5年';
+  // 趸交 / 1 年 — 包含'躉'、'趸'、'整笔'，或为纯 1 / 1年
+  if (raw.includes('躉') || raw.includes('趸') || raw.includes('整笔')) return '趸交';
+  // 纯 1 / 1年（不被前后数字包住）
+  if (/^1$/.test(raw) || /^1年$/.test(raw) || /^1期$/.test(raw) || /^1期限$/.test(raw)) return '趸交';
+  // 其余一律 10 年及以上
+  return '10年及以上';
+}
+
+// 货币归一化(USD/RMB/CNY/HKD/其他)
+function normalizeCurrency(v) {
+  if (!v) return '其他';
+  const s = String(v).toUpperCase().trim();
+  if (s === 'USD' || s.includes('美元') || s === 'US$' || s === 'US') return 'USD';
+  if (s === 'HKD' || s.includes('港币') || s.includes('港幣') || s === 'HK$') return 'HKD';
+  if (s === 'RMB' || s === 'CNY' || s.includes('人民币') || s.includes('人民幣')) return 'RMB';
+  return '其他';
+}
+
+// 是否有效保单(团队维度用)
+function isValidStatus(v) {
+  return VALID_STATUS.some(s => String(v || '').includes(s));
+}
+
+// ===========================================
+// === 上传 / 数据接入 ===
+// ===========================================
+$('file-input').addEventListener('change', e => handleFile(e.target.files[0]));
+['dragover','drop'].forEach(ev => {
+  $('upload-area').addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+});
+$('upload-area').addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0]; if (f) handleFile(f);
+});
+
+function handleFile(file) {
+  if (!file) return;
+  setStatus('loading', '⏳ 解析 ' + file.name + ' ...');
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      onDataLoaded(rows, file.name);
+    } catch (err) {
+      setStatus('err', '❌ 解析失败:' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function autoDetectCols(sample) {
+  return {
+    date:      findCol(sample, ['投保日期', '投保日', '签单日期', '日期']),
+    month:     findCol(sample, ['投保月', '月份']),
+    company:   findCol(sample, ['保司', '保险公司', '公司']),
+    product:   findCol(sample, ['产品名称', '产品', '险种']),
+    sales:     findCol(sample, ['BD/规划师', 'BD', '规划师', '销售']),
+    dept:      findCol(sample, ['部门']),
+    status:    findCol(sample, ['保单状态', '状态']),
+    biz:       findCol(sample, ['折标业绩', '业绩', '标保']),
+    fyp:       findCol(sample, ['保费 (USD)', '保费(USD)', '年缴保费', '保费', 'FYP', '首年保费']),
+    term:      findCol(sample, ['缴费期间类型', '缴费期间', '缴费年期', '缴费期', '年期', '保险年期']),
+    currency:  findCol(sample, ['保费币种', '币种', '货币']),
+    policyNo:  findCol(sample, ['保单号', '保单编号', '单号']),
+  };
+}
+
+function onDataLoaded(rows, filename) {
+  if (!rows.length) { setStatus('err', '❌ 文件为空'); return; }
+  rawRows = rows;
+  cols = autoDetectCols(rows[0]);
+
+  // 给每行加 _date / _month / _term / _currency / _salesType
+  rawRows.forEach(r => {
+    const ds = r[cols.date];
+    const dt = normalizeDate(ds);
+    r._date = dt;
+    r._month = dt ? dt.slice(0,7) : (cols.month ? String(r[cols.month]).trim().slice(0,7) : null);
+    r._term = normalizeTerm(r[cols.term]);
+    r._currency = normalizeCurrency(r[cols.currency]);
+    r._valid = isValidStatus(r[cols.status]);
+    r._dept = String(r[cols.dept] || '').trim();
+    r._salesType = getSalesType(r._dept);
+  });
+
+  // 控件状态
+  $('upload-text').innerHTML = '✅ ' + filename + '（' + rawRows.length + ' 条）';
+  $('upload-area').classList.add('loaded');
+  $('refresh-btn').disabled = false;
+  setStatus('ok', `✅ 已加载 ${rawRows.length} 条 · 包含 ${new Set(rawRows.map(r=>r._date?.slice(0,4)).filter(Boolean)).size} 个年度`);
+  renderDataPreview();
+  renderAll();
+}
+
+$('compare-mode').addEventListener('change', e => { compareMode = e.target.value; renderAll(); });
+$('range-mode').addEventListener('change', e => { rangeMode = e.target.value; renderAll(); });
+$('range-anchor').addEventListener('change', e => { rangeAnchor = e.target.value; renderAll(); });
+
+// ===========================================
+// === 分析范围 / 数据切片 ===
+// ===========================================
+
+// 加减 1 天
+function addDays(s, n) { const d = new Date(s); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); }
+// 加减月
+function addMonths(s, n) { const d = new Date(s); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0,10); }
+// 一年同一天
+function addYear(s, n) { const d = new Date(s); d.setFullYear(d.getFullYear() + n); return d.toISOString().slice(0,10); }
+// 周一
+function weekMonday(s) {
+  const d = new Date(s);
+  const day = d.getDay() || 7;  // 周日 -> 7
+  d.setDate(d.getDate() - (day - 1));
+  return d.toISOString().slice(0,10);
+}
+// 月初 / 月末
+function monthStart(s) { return s.slice(0,7) + '-01'; }
+function monthEnd(s) {
+  const [y, m] = s.split('-').map(Number);
+  return new Date(y, m, 0).toISOString().slice(0,10);
+}
+
+// 根据 rangeMode + rangeAnchor 算出 本期 / 对比期 范围
+// 重要约定：
+//  - 同比(年) = 上年 1/1 ~ 上年同月同日
+//  - 环比(年) = 上一年全年 (1/1 ~ 12/31)
+//  - 同比(月) = 去年同月 (1日 ~ 末日)
+//  - 环比(月) = 上个月**整月** (1日 ~ 末日)  - 不管 anchor 是几号
+//  - 同比(周) = 去年同周 (周一 ~ 周日)
+//  - 环比(周) = 上周 (周一 ~ 周日)
+function getRange() {
+  const a = rangeAnchor || new Date().toISOString().slice(0,10);
+  let curStart, curEnd, curLabel, curXAxisUnit;
+  let prevStart, prevEnd, prevLabel, prevXAxisUnit;
+  let compareLabel = '';
+  if (rangeMode === 'year') {
+    // 本期 = 本年1/1 ~ anchor
+    curStart = a.slice(0,4) + '-01-01';
+    curEnd = a;  // 不超过今天，不超过本年末
+    curLabel = `${a.slice(0,4)}年 · ${curStart} — ${a}`;
+    curXAxisUnit = 'month';
+    if (compareMode === 'yoy') {
+      // 同比 = 上年 1/1 ~ 上年同月同日
+      const prevYear = String(parseInt(a.slice(0,4)) - 1);
+      prevStart = prevYear + '-01-01';
+      prevEnd = prevYear + '-' + a.slice(5,7) + '-' + a.slice(8,10);
+      prevLabel = `${prevYear}年同期 · ${prevStart} — ${prevEnd}`;
+      prevXAxisUnit = 'month';
+      compareLabel = '同比：' + prevLabel;
+    } else if (compareMode === 'mom') {
+      // 环比 = 上一年全年
+      const prevYear = String(parseInt(a.slice(0,4)) - 1);
+      prevStart = prevYear + '-01-01';
+      prevEnd = prevYear + '-12-31';
+      prevLabel = `${prevYear}年全年 · ${prevStart} — ${prevEnd}`;
+      prevXAxisUnit = 'month';
+      compareLabel = '环比：' + prevLabel;
+    }
+  } else if (rangeMode === 'month') {
+    // 本期 = 本月1号 ~ anchor
+    curStart = monthStart(a);
+    curEnd = a;
+    curLabel = `${a.slice(0,4)}年${a.slice(5,7)}月 · ${curStart} — ${a}`;
+    curXAxisUnit = 'week';
+    if (compareMode === 'yoy') {
+      // 同比 = 去年同月（1日 ~ 末日）
+      const prevA = addYear(a, -1);
+      prevStart = monthStart(prevA);
+      prevEnd = monthEnd(prevA);
+      prevLabel = `${prevA.slice(0,4)}年${prevA.slice(5,7)}月 · ${prevStart} — ${prevEnd}`;
+      prevXAxisUnit = 'week';
+      compareLabel = '同比：' + prevLabel;
+    } else if (compareMode === 'mom') {
+      // 环比 = 上个月**整月** (1日 ~ 末日)，不看 anchor 是几号
+      const prevA = addMonths(a, -1);
+      prevStart = monthStart(prevA);
+      prevEnd = monthEnd(prevA);
+      prevLabel = `${prevA.slice(0,4)}年${prevA.slice(5,7)}月 · ${prevStart} — ${prevEnd}`;
+      prevXAxisUnit = 'week';
+      compareLabel = '环比：' + prevLabel;
+    }
+  } else { // 'week'
+    // 本期 = 本周一 ~ anchor
+    curStart = weekMonday(a);
+    curEnd = a;
+    curLabel = `${a.slice(0,4)}年 · ${curStart} — ${a}`;
+    curXAxisUnit = 'day';
+    if (compareMode === 'yoy') {
+      // 同比 = 去年同周 (周一 ~ 周日)
+      const prevYear = String(parseInt(a.slice(0,4)) - 1);
+      const prevA = prevYear + a.slice(4);
+      prevStart = weekMonday(prevA);
+      prevEnd = addDays(prevStart, 6);
+      prevLabel = `${prevYear}年同期周 · ${prevStart} — ${prevEnd}`;
+      prevXAxisUnit = 'day';
+      compareLabel = '同比：' + prevLabel;
+    } else if (compareMode === 'mom') {
+      // 环比 = 上周 (周一 ~ 周日)
+      prevStart = addDays(curStart, -7);
+      prevEnd = addDays(prevStart, 6);
+      prevLabel = `上一周 · ${prevStart} — ${prevEnd}`;
+      prevXAxisUnit = 'day';
+      compareLabel = '环比：' + prevLabel;
+    }
+  }
+  return { curStart, curEnd, curLabel, curXAxisUnit, prevStart, prevEnd, prevLabel, prevXAxisUnit, compareLabel };
+}
+
+// 取出 [start, end] 区间内行，statusFilter = 'any' | 'valid'
+function getRows(start, end, statusFilter, salesType) {
+  return rawRows.filter(r => {
+    if (!r._date) return false;
+    if (r._date < start || r._date > end) return false;
+    if (statusFilter === 'valid' && !r._valid) return false;
+    if (salesType && r._salesType !== salesType) return false;
+    return true;
+  });
+}
+
+// ===========================================
+// === KPI 大数字(8 卡) ===
+// ===========================================
+function safeDiv(a, b) { return b > 0 ? a / b : 0; }
+
+// y 轴刻度自适应：小数 < 1000 用整数，>= 1000 用 k
+function smartYVal(v) {
+  if (Math.abs(v) < 1000) return v.toFixed(0);
+  if (Math.abs(v) < 10000) return (v / 1000).toFixed(1) + 'k';
+  return (v / 1000).toFixed(0) + 'k';
+}
+function pct(curr, prev) {
+  if (!prev) return curr > 0 ? 100 : 0;
+  return (curr - prev) / prev * 100;
+}
+function deltaTag(curr, prev, mode) {
+  if (mode === 'none' || !prev) {
+    return '<span class="delta flat">-</span>';
+  }
+  const p = pct(curr, prev);
+  if (Math.abs(p) < 0.5) return '<span class="delta flat">持平</span>';
+  const cls = p > 0 ? 'up' : 'down';
+  const arrow = p > 0 ? '↑' : '↓';
+  return `<span class="delta ${cls}">${arrow}${Math.abs(p).toFixed(1)}%</span>`;
+}
+
+function renderKPI() {
+  if (!rawRows.length) return;
+  const R = getRange();
+  const hasCmp = compareMode !== 'none' && R.prevStart;
+  const cur = getRows(R.curStart, R.curEnd, 'any');
+  const prev = hasCmp ? getRows(R.prevStart, R.prevEnd, 'any') : [];
+
+  function sumCntFypBiz(rows) {
+    const fyp = rows.reduce((s,r) => s + (parseFloat(r[cols.fyp]) || 0), 0);
+    const biz = rows.reduce((s,r) => s + (parseFloat(r[cols.biz]) || 0), 0);
+    // 件数 = 保单号去重计数；没保单号则按行数
+    let cnt = rows.length;
+    if (cols.policyNo) {
+      const set = new Set();
+      rows.forEach(r => { const k = String(r[cols.policyNo]).trim(); if (k) set.add(k); });
+      cnt = set.size;
+    }
+    return { cnt, fyp, biz };
+  }
+  const curT = sumCntFypBiz(cur);
+  const prevT = hasCmp ? sumCntFypBiz(prev) : { cnt: 0, fyp: 0, biz: 0 };
+
+  // BD / 规划师 分组
+  const curBD = cur.filter(r => r._salesType === 'BD');
+  const curPL = cur.filter(r => r._salesType === '规划师');
+  const prevBD = hasCmp ? prev.filter(r => r._salesType === 'BD') : [];
+  const prevPL = hasCmp ? prev.filter(r => r._salesType === '规划师') : [];
+  const bdT = sumCntFypBiz(curBD);
+  const plT = sumCntFypBiz(curPL);
+  const bdPrevT = hasCmp ? sumCntFypBiz(prevBD) : { cnt: 0, fyp: 0, biz: 0 };
+  const plPrevT = hasCmp ? sumCntFypBiz(prevPL) : { cnt: 0, fyp: 0, biz: 0 };
+
+  // 渲染
+  $('kpi-area').innerHTML = `
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="k-label">📋 总件数</div>
+        <div class="k-value">${fmt(curT.cnt)}<span class="unit">单</span></div>
+        <div class="k-sub">本期·不区分状态</div>
+        ${deltaTag(curT.cnt, prevT.cnt, compareMode)}
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">💰 FYP</div>
+        <div class="k-value">${fmtMoney(curT.fyp)}<span class="unit">USD</span></div>
+        <div class="k-sub">本期·不区分状态</div>
+        ${deltaTag(curT.fyp, prevT.fyp, compareMode)}
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">🏆 折标业绩</div>
+        <div class="k-value">${fmt(curT.biz, 0)}<span class="unit">标保</span></div>
+        <div class="k-sub">本期·不区分状态</div>
+        ${deltaTag(curT.biz, prevT.biz, compareMode)}
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">🎯 BD 总件数</div>
+        <div class="k-value">${fmt(bdT.cnt)}<span class="unit">单</span></div>
+        <div class="k-sub">渠道拓展一部/二部</div>
+        ${deltaTag(bdT.cnt, bdPrevT.cnt, compareMode)}
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">💵 BD FYP</div>
+        <div class="k-value">${fmtMoney(bdT.fyp)}<span class="unit">USD</span></div>
+        <div class="k-sub">渠道拓展一部/二部</div>
+        ${deltaTag(bdT.fyp, bdPrevT.fyp, compareMode)}
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">🏅 BD 折标业绩</div>
+        <div class="k-value">${fmt(bdT.biz, 0)}<span class="unit">标保</span></div>
+        <div class="k-sub">渠道拓展一部/二部</div>
+        ${deltaTag(bdT.biz, bdPrevT.biz, compareMode)}
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">🎯 规划师 总件数</div>
+        <div class="k-value">${fmt(plT.cnt)}<span class="unit">单</span></div>
+        <div class="k-sub">咨询顾问一部</div>
+        ${deltaTag(plT.cnt, plPrevT.cnt, compareMode)}
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">💵 规划师 FYP</div>
+        <div class="k-value">${fmtMoney(plT.fyp)}<span class="unit">USD</span></div>
+        <div class="k-sub">咨询顾问一部</div>
+        ${deltaTag(plT.fyp, plPrevT.fyp, compareMode)}
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">🏅 规划师 折标业绩</div>
+        <div class="k-value">${fmt(plT.biz, 0)}<span class="unit">标保</span></div>
+        <div class="k-sub">咨询顾问一部</div>
+        ${deltaTag(plT.biz, plPrevT.biz, compareMode)}
+      </div>
+    </div>
+    <div style="margin-top:14px;font-size:11px;color:var(--mute);text-align:right;">
+      <b>分析范围:</b>${R.curLabel} · <b>对比基准:</b>${hasCmp ? R.compareLabel : '不对比'}
+    </div>
+  `;
+}
+
+// 工具:月份区间 → 月数
+function monthRangeCount(a, b) {
+  const [ay, am] = a.split('-').map(Number);
+  const [by, bm] = b.split('-').map(Number);
+  return (by - ay) * 12 + (bm - am) + 1;
+}
+function daysOfMonths(a, b) {
+  const [ay, am] = a.split('-').map(Number);
+  const [by, bm] = b.split('-').map(Number);
+  const d1 = new Date(ay, am-1, 1);
+  const d2 = new Date(by, bm, 0); // 当月最后一天
+  return Math.round((d2 - d1) / (24*3600*1000)) + 1;
+}
+
+// ===========================================
+// === 产能:1. 件数趋势 / FYP / 标保 折线 ===
+// ===========================================
+function monthlySum(rows, valCol) {
+  const map = {};
+  rows.forEach(r => {
+    if (!r._month) return;
+    map[r._month] = (map[r._month] || 0) + (parseFloat(r[valCol]) || 0);
+  });
+  return map;
+}
+function monthlyCount(rows) {
+  // 件数 = 保单号计数(去重保单号,重复记 1)
+  // 若没有保单号字段,退化为行数
+  const map = {};
+  rows.forEach(r => {
+    if (!r._month) return;
+    const key = cols.policyNo ? String(r[cols.policyNo]).trim() : null;
+    if (!map[r._month]) map[r._month] = new Set();
+    map[r._month].add(key || 'nokey:' + Math.random());
+  });
+  const out = {};
+  Object.entries(map).forEach(([m, set]) => out[m] = set.size);
+  return out;
+}
+function sortedMonths(map) {
+  return Object.keys(map).sort();
+}
+
+// === 趋势线 ===
+// newLineChart(canvasId, thisLabels, thisData, prevLabels, prevData, isCurrency, fmtFn)
+// thisLabels: ['2026-01', '2026-02', ...] x轴标签（年期间递进）
+// thisData: {label: value} 以'归一化标签'为 key（去年年等同期能对齐）
+//   - annual: 用 '01', '02'...
+//   - month: 用 'W1'..'W4'（主期内的第几周）
+//   - week:  用 'd1'..'d7'（周内第几天）
+// prevLabels / prevData: 同期对比数据
+// 下面提供 builder 函数按 range 构造 labels/data
+function newLineChart(canvasId, thisLabels, thisData, prevLabels, prevData, isCurrency, valueFmt) {
+  const div = $(canvasId);
+  if (!thisLabels.length && !prevLabels.length) {
+    div.innerHTML = '<div class="empty">无数据</div>';
+    return;
+  }
+  const labels = thisLabels.slice();
+  const W = 480, H = 260, P = { l: 50, r: 16, t: 24, b: 64 };
+  const cw = W - P.l - P.r, ch = H - P.t - P.b;
+  const max = Math.max(
+    ...labels.map(l => thisData[l] || 0),
+    ...prevLabels.map(l => prevData[l] || 0),
+    0
+  ) || 1;
+  const stepX = cw / Math.max(labels.length - 1, 1);
+
+  function pts(data) {
+    return labels.map((l, i) => {
+      const v = data[l] || 0;
+      return { x: P.l + i * stepX, y: P.t + ch - (v / max) * ch, l, v };
+    });
+  }
+  const pt = pts(thisData);
+  const pp = labels.map((l, i) => {
+    const v = prevData[l] || 0;
+    return { x: P.l + i * stepX, y: P.t + ch - (v / max) * ch, l, v };
+  });
+
+  const pathThis = pt.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
+  const pathPrev = pp.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
+  const areaThis = pathThis + ` L${pt[pt.length-1].x},${P.t + ch} L${pt[0].x},${P.t + ch} Z`;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  // 网格
+  for (let i = 0; i <= 4; i++) {
+    const y = P.t + ch * i / 4;
+    const val = max * (1 - i/4);
+    svg += `<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#eef1f5" />`;
+    svg += `<text x="${P.l - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#9aa1ad">${valueFmt ? valueFmt(val) : smartYVal(val)}</text>`;
+  }
+  // area
+  svg += `<path d="${areaThis}" fill="url(#areaFill)" />`;
+  // 对比期 虚线
+  if (compareMode !== 'none' && prevLabels.length) {
+    svg += `<path d="${pathPrev}" fill="none" stroke="#c9a961" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"/>`;
+  }
+  // 本期 实线
+  svg += `<path d="${pathThis}" fill="none" stroke="#2c5c8a" stroke-width="2.5"/>`;
+  // 本期 圆点
+  pt.forEach(p => {
+    svg += `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#2c5c8a" stroke="white" stroke-width="2"/>`;
+  });
+  pp.forEach(p => {
+    if (p.v > 0) svg += `<circle cx="${p.x}" cy="${p.y}" r="2.5" fill="#c9a961" opacity="0.7"/>`;
+  });
+  // x 轴 主标签
+  pt.forEach(p => {
+    if (pt.length <= 18) {
+      const txt = /^\d{2}$/.test(p.l) ? p.l + '月' : (p.l.startsWith('W') ? p.l.replace('W', '周') : (p.l.startsWith('d') ? p.l.slice(1) + '日' : p.l));
+      svg += `<text x="${p.x}" y="${H - P.b + 12}" text-anchor="middle" font-size="9" fill="#9aa1ad">${escapeHtml(txt)}</text>`;
+    }
+  });
+  // 增长率行（对比模式 + 有去年同期）
+  if (compareMode !== 'none' && prevLabels.length) {
+    pt.forEach(p => {
+      const cur = p.v, prev = prevData[p.l] || 0;
+      let growStr, growCls = 'flat';
+      if (prev > 0) {
+        const g = (cur - prev) / prev * 100;
+        if (Math.abs(g) < 0.5) { growStr = '—'; growCls = 'flat'; }
+        else { growStr = (g > 0 ? '+' : '') + g.toFixed(1) + '%'; growCls = g > 0 ? 'up' : 'down'; }
+      } else {
+        growStr = '—'; growCls = 'flat';
+      }
+      svg += `<text x="${p.x}" y="${H - P.b + 28}" text-anchor="middle" font-size="9" font-weight="700" fill="${growCls==='up'?'#16a34a':growCls==='down'?'#dc2626':'#9aa1ad'}">${growStr}</text>`;
+    });
+  }
+  // 图例
+  svg += `<g transform="translate(${P.l+8}, ${P.t + 4})">
+    <rect width="10" height="10" y="-7" fill="#2c5c8a" rx="2"/><text x="14" y="2" font-size="9" fill="#4b5563">本期</text>
+    ${compareMode !== 'none' && prevLabels.length ? `<line x1="48" y1="-2" x2="62" y2="-2" stroke="#c9a961" stroke-dasharray="3 2" stroke-width="1.5"/><text x="66" y="2" font-size="9" fill="#4b5563">${compareMode==='yoy'?'同比':'环比'}</text>` : ''}
+  </g>`;
+  svg += `<defs>
+    <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c5c8a" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#2c5c8a" stop-opacity="0"/>
+    </linearGradient>
+  </defs>`;
+  svg += `</svg>`;
+  div.innerHTML = svg;
+}
+
+// 按 range 构造 X 轴 label 和本期/对比期的数据按 label 聚合
+// unit = 'month' | 'week' | 'day'
+function buildSeriesData(rows, valueCol, start, end, unit) {
+  const labels = generateLabels(start, end, unit);
+  const data = {};
+  labels.forEach(l => data[l] = 0);
+  rows.forEach(r => {
+    if (!r._date) return;
+    if (r._date < start || r._date > end) return;
+    const l = bucketize(r._date, start, unit);
+    if (l in data) data[l] += (valueCol ? (parseFloat(r[valueCol]) || 0) : 1);
+  });
+  return { labels, data };
+}
+
+// 件数 = 保单号去重计数
+function buildSeriesCount(rows, start, end, unit) {
+  const labels = generateLabels(start, end, unit);
+  const sets = {};
+  labels.forEach(l => sets[l] = new Set());
+  rows.forEach(r => {
+    if (!r._date) return;
+    if (r._date < start || r._date > end) return;
+    const l = bucketize(r._date, start, unit);
+    if (l in sets) {
+      const k = cols.policyNo ? String(r[cols.policyNo]).trim() : 'r:' + Math.random();
+      sets[l].add(k);
+    }
+  });
+  const data = {};
+  Object.keys(sets).forEach(l => data[l] = sets[l].size);
+  return { labels, data };
+}
+
+// 依据分析粒度 生成 xLabels
+// month 模式：返回 '01', '02', ... '12'（不带年份，这样本期 2026-01 和 同期 2025-01 都归 '01'）
+// week 模式：W1, W2, ...（从 rangeStart 起的第几个周）
+// day 模式：d1, d2, ...（从 rangeStart 起的第几天）
+function generateLabels(start, end, unit) {
+  const labels = [];
+  if (unit === 'month') {
+    const startM = parseInt(start.slice(5, 7), 10);
+    const endM = parseInt(end.slice(5, 7), 10);
+    const startY = parseInt(start.slice(0, 4), 10);
+    const endY = parseInt(end.slice(0, 4), 10);
+    const totalMonths = (endY - startY) * 12 + (endM - startM) + 1;
+    for (let i = 0; i < totalMonths; i++) {
+      const m = ((startM - 1 + i) % 12) + 1;
+      labels.push(String(m).padStart(2, '0'));
+    }
+  } else if (unit === 'week') {
+    const startD = new Date(start);
+    const endD = new Date(end);
+    const totalDays = Math.round((endD - startD) / 86400000) + 1;
+    const weeks = Math.ceil(totalDays / 7);
+    for (let i = 1; i <= weeks; i++) labels.push('W' + i);
+  } else { // 'day'
+    const startD = new Date(start);
+    const endD = new Date(end);
+    const totalDays = Math.round((endD - startD) / 86400000) + 1;
+    for (let i = 1; i <= totalDays; i++) labels.push('d' + i);
+  }
+  return labels;
+}
+
+// 把一个 date 归到对应 bucket label（与 generateLabels 对应）
+function bucketize(date, rangeStart, unit) {
+  if (unit === 'month') {
+    // 取月份（"01"-"12"），这样与 generateLabels 对齐，跨年同月可对比
+    return date.slice(5, 7);
+  }
+  if (unit === 'week') {
+    const diff = (new Date(date) - new Date(rangeStart)) / 86400000;
+    return 'W' + (Math.floor(diff / 7) + 1);
+  }
+  // day
+  const diff = (new Date(date) - new Date(rangeStart)) / 86400000;
+  return 'd' + (Math.floor(diff) + 1);
+}
+
+function renderCapSection() {
+  if (!rawRows.length) return;
+  const R = getRange();
+  const hasCmp = compareMode !== 'none' && R.prevStart;
+  const cur = getRows(R.curStart, R.curEnd, 'any');
+  const prev = hasCmp ? getRows(R.prevStart, R.prevEnd, 'any') : [];
+
+  const unit = R.curXAxisUnit;
+  const unitLabel = { 'month': '月', 'week': '周', 'day': '日' }[unit] || '';
+
+  // sub-text 提示
+  $('cap-cnt-sub').textContent = '保单号计数 / ' + unitLabel;
+  $('cap-fyp-sub').textContent = '保费 (USD) / ' + unitLabel;
+  $('cap-biz-sub').textContent = '标保 / ' + unitLabel;
+  $('cap-dept-sub').textContent = '折标业绩 / ' + unitLabel + ' · 厚线=合计 / 细线=部门';
+  $('cap-sub').innerHTML = `趋势：按${unitLabel}；规则：<b>不区分保单状态</b>`;
+
+  // 件数
+  const cntCur = buildSeriesCount(cur, R.curStart, R.curEnd, unit);
+  const cntPrev = hasCmp ? buildSeriesCount(prev, R.prevStart, R.prevEnd, unit) : { labels: [], data: {} };
+  newLineChart('viz-件数', cntCur.labels, cntCur.data, cntPrev.labels, cntPrev.data, false, v => (v/1000).toFixed(1)+'k');
+
+  // FYP
+  const fypCur = buildSeriesData(cur, cols.fyp, R.curStart, R.curEnd, unit);
+  const fypPrev = hasCmp ? buildSeriesData(prev, cols.fyp, R.prevStart, R.prevEnd, unit) : { labels: [], data: {} };
+  newLineChart('viz-FYP', fypCur.labels, fypCur.data, fypPrev.labels, fypPrev.data, true, v => '$' + (v/1000).toFixed(0)+'k');
+
+  // 标保
+  const bizCur = buildSeriesData(cur, cols.biz, R.curStart, R.curEnd, unit);
+  const bizPrev = hasCmp ? buildSeriesData(prev, cols.biz, R.prevStart, R.prevEnd, unit) : { labels: [], data: {} };
+  newLineChart('viz-标保', bizCur.labels, bizCur.data, bizPrev.labels, bizPrev.data, false, v => (v/1000).toFixed(1)+'k');
+
+  $('cap-tag').textContent = `${R.curLabel} · ${cntCur.labels.length}${unitLabel} · ${cur.length} 单`;
+}
+
+// 部门合计 + 拆分多线
+// === 部门合计 + 按部门拆分（多线） — 部门合计一直显示值，部门拆分只在 hover 显示 ===
+// 需依赖 escapeHtml、fmtMoney、addDays、bucketize
+function renderDeptTrend() {
+  if (!rawRows.length) return;
+  const R = getRange();
+  const cur = getRows(R.curStart, R.curEnd, 'any');
+  if (!cur.length) { $('viz-部门趋势').innerHTML = '<div class="empty">无数据</div>'; return; }
+  const unit = R.curXAxisUnit;
+
+  // 部门 × label
+  const depts = {};
+  cur.forEach(r => {
+    const d = r._dept || '（未填部门）';
+    const l = bucketize(r._date, R.curStart, unit);
+    if (!depts[d]) depts[d] = {};
+    depts[d][l] = (depts[d][l] || 0) + (parseFloat(r[cols.biz]) || 0);
+  });
+  // 合计
+  const total = {};
+  cur.forEach(r => {
+    const l = bucketize(r._date, R.curStart, unit);
+    total[l] = (total[l] || 0) + (parseFloat(r[cols.biz]) || 0);
+  });
+  const labels = generateLabels(R.curStart, R.curEnd, unit);
+  const allSeries = Object.entries(depts).map(([name, vals]) => ({ name, vals, thick: false }));
+  allSeries.unshift({ name: '部门合计', vals: total, thick: true });
+  const W = 1200, H = 320, P = { l: 70, r: 30, t: 30, b: 50 };
+  const cw = W - P.l - P.r, ch = H - P.t - P.b;
+  const stepX = cw / Math.max(labels.length - 1, 1);
+  const max = Math.max(...allSeries.flatMap(s => labels.map(l => s.vals[l] || 0))) || 1;
+  const colors = ['#0f2340', '#2c5c8a', '#16a34a', '#dc2626', '#8b5cf6', '#f59e0b', '#06b6d4', '#ec4899', '#84cc16'];
+
+  function ptsOf(vals) {
+    return labels.map((l, i) => ({
+      x: P.l + i * stepX, y: P.t + ch - ((vals[l] || 0) / max) * ch, v: vals[l] || 0, l
+    }));
+  }
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="dept-trend" data-tooltip="1">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = P.t + ch * i / 4;
+    const val = max * (1 - i/4);
+    svg += `<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#eef1f5"/>`;
+    svg += `<text x="${P.l - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#9aa1ad">$${(val/1000).toFixed(0)}k</text>`;
+  }
+  allSeries.forEach((s, idx) => {
+    const color = idx === 0 ? '#0f2340' : colors[(idx - 1) % colors.length];
+    const pts = ptsOf(s.vals);
+    const path = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
+    svg += `<path d="${path}" fill="none" stroke="${color}" stroke-width="${s.thick ? 3.5 : 1.8}" opacity="${s.thick ? 1 : 0.7}" data-series="${escapeHtml(s.name)}"/>`;
+    if (s.thick) {
+      // 部门合计：一直显示数值
+      pts.forEach(p => {
+        svg += `<circle cx="${p.x}" cy="${p.y}" r="5" fill="${color}" stroke="white" stroke-width="2"/>`;
+        svg += `<text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-size="10" fill="${color}" font-weight="700">$${(p.v/1000).toFixed(p.v>=10000?0:1)}k</text>`;
+      });
+    } else {
+      // 部门拆分：只画点，hover 才显示
+      pts.forEach(p => {
+        if (p.v > 0) {
+          svg += `<circle cx="${p.x}" cy="${p.y}" r="2.5" fill="${color}" opacity="0.6" data-point="${escapeHtml(s.name)}:${p.l}:${p.v}"/>`;
+        }
+      });
+    }
+  });
+  // x 轴
+  labels.forEach((l, i) => {
+    const txt = l.replace(/^W/, '周').replace(/^d/, '');
+    svg += `<text x="${P.l + i * stepX}" y="${H - P.b + 16}" text-anchor="middle" font-size="10" fill="#9aa1ad">${escapeHtml(txt)}</text>`;
+  });
+  // 图例
+  let lx = P.l + 10;
+  allSeries.forEach((s, idx) => {
+    const color = idx === 0 ? '#0f2340' : colors[(idx - 1) % colors.length];
+    svg += `<line x1="${lx}" y1="${P.t + 6}" x2="${lx + 14}" y2="${P.t + 6}" stroke="${color}" stroke-width="${s.thick ? 3.5 : 1.8}"/>`;
+    svg += `<text x="${lx + 18}" y="${P.t + 10}" font-size="10" fill="#4b5563">${escapeHtml(s.name)}</text>`;
+    lx += 110;
+  });
+  svg += `</svg>`;
+  $('viz-部门趋势').innerHTML = svg;
+  bindSvgTooltip('viz-部门趋势');
+}
+
+// 通用 SVG tooltip（hover data-point 时显示）
+function bindSvgTooltip(containerId) {
+  const div = $(containerId);
+  if (!div) return;
+  const tip = document.createElement('div');
+  tip.className = 'chart-tip';
+  document.body.appendChild(tip);
+  div.querySelectorAll('[data-point]').forEach(el => {
+    el.addEventListener('mouseenter', e => {
+      const [name, l, v] = el.getAttribute('data-point').split(':');
+      const rect = div.getBoundingClientRect();
+      const lbl = l.replace(/^W/, '第').replace(/^d/, '第') + (l.startsWith('W') ? '周' : '天');
+      tip.innerHTML = `<div class="tip-title">${escapeHtml(name)} · ${escapeHtml(lbl)}</div>
+        <div class="tip-row"><span class="tip-label">折标业绩</span><span class="tip-val">${fmtMoney(parseFloat(v))}</span></div>`;
+      tip.style.left = (rect.left + parseFloat(el.getAttribute('cx')) + 10) + 'px';
+      tip.style.top = (rect.top + parseFloat(el.getAttribute('cy')) - 10) + 'px';
+      tip.classList.add('show');
+    });
+    el.addEventListener('mouseleave', () => tip.classList.remove('show'));
+  });
+}
+
+// ===========================================
+// === 产品 ===
+// ===========================================
+function topN(rows, groupCol, n = 5) {
+  const maps = { count: {}, fyp: {}, biz: {} };
+  rows.forEach(r => {
+    const k = String(r[groupCol] || '?').trim() || '?';
+    if (!maps.count[k]) { maps.count[k] = 0; maps.fyp[k] = 0; maps.biz[k] = 0; }
+    maps.count[k]++;
+    maps.fyp[k] += parseFloat(r[cols.fyp]) || 0;
+    maps.biz[k] += parseFloat(r[cols.biz]) || 0;
+  });
+  const arr = Object.keys(maps.count).map(k => ({
+    name: k, count: maps.count[k], fyp: maps.fyp[k], biz: maps.biz[k]
+  })).sort((a,b) => b.biz - a.biz).slice(0, n);
+  return arr;
+}
+
+function threeBarChart(canvasId, arr, groupLabel) {
+  const div = $(canvasId);
+  if (!arr.length) { div.innerHTML = '<div class="empty">无数据</div>'; return; }
+  const maxCount = Math.max(...arr.map(a => a.count), 1);
+  const maxFyp = Math.max(...arr.map(a => a.fyp), 1);
+  const maxBiz = Math.max(...arr.map(a => a.biz), 1);
+  let html = `
+    <table class="num-table htr" style="margin-bottom:12px;">
+      <thead>
+        <tr><th>${groupLabel}</th><th class="num">件数</th><th class="num">FYP</th><th class="num">标保</th></tr>
+      </thead>
+      <tbody>
+        ${arr.map(a => `<tr class="htr">
+          <td><b>${escapeHtml(a.name.length > 16 ? a.name.slice(0,16)+'...' : a.name)}</b></td>
+          <td class="num">${fmt(a.count)}</td>
+          <td class="num">${fmtMoney(a.fyp)}</td>
+          <td class="num">${fmt(a.biz, 0)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  `;
+  // 三根条形,每个 top5 一个 mini-chart
+  arr.forEach((a, i) => {
+    const w = a.count / maxCount * 100;
+    const w2 = a.fyp / maxFyp * 100;
+    const w3 = a.biz / maxBiz * 100;
+    html += `
+      <div style="margin-bottom:14px;">
+        <div style="font-weight:600;font-size:12px;color:#374151;margin-bottom:6px;">${escapeHtml(a.name)} <span style="font-weight:400;color:#9aa1ad;font-size:11px;">📊 ${a.biz >= maxBiz ? '🥇' : ''}</span></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:11px;color:#6b7280;">
+          <span style="width:40px;">件数</span>
+          <div style="flex:1;background:#f3f4f6;border-radius:3px;height:8px;overflow:hidden;">
+            <div style="width:${w}%;background:linear-gradient(90deg,#2c5c8a,#3a7bd5);height:100%;"></div>
+          </div>
+          <span style="min-width:60px;text-align:right;color:#0f2340;font-weight:600;">${fmt(a.count)} 单</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:11px;color:#6b7280;">
+          <span style="width:40px;">FYP</span>
+          <div style="flex:1;background:#f3f4f6;border-radius:3px;height:8px;overflow:hidden;">
+            <div style="width:${w2}%;background:linear-gradient(90deg,#c9a961,#b8924a);height:100%;"></div>
+          </div>
+          <span style="min-width:60px;text-align:right;color:#0f2340;font-weight:600;">${fmtMoney(a.fyp)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#6b7280;">
+          <span style="width:40px;">标保</span>
+          <div style="flex:1;background:#f3f4f6;border-radius:3px;height:8px;overflow:hidden;">
+            <div style="width:${w3}%;background:linear-gradient(90deg,#0f2340,#1a3a5c);height:100%;"></div>
+          </div>
+          <span style="min-width:60px;text-align:right;color:#0f2340;font-weight:600;">${fmt(a.biz,0)}</span>
+        </div>
+      </div>
+    `;
+  });
+  div.innerHTML = html;
+}
+
+function pieChart(canvasId, map, colors) {
+  const div = $(canvasId);
+  const entries = Object.entries(map).filter(([k,v]) => v > 0);
+  if (!entries.length) { div.innerHTML = '<div class="empty">无数据</div>'; return; }
+  const total = entries.reduce((s,[,v]) => s + v, 0);
+  const W = 520, H = 280;
+  const cx = 130, cy = H / 2, r = 95;
+  let start = -Math.PI / 2;
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  const defaultColors = colors || ['#2c5c8a','#c9a961','#16a34a','#dc2626','#8b5cf6','#06b6d4','#ec4899','#84cc16'];
+  entries.forEach(([k, v], i) => {
+    const angle = (v / total) * Math.PI * 2;
+    const end = start + angle;
+    const x1 = cx + r * Math.cos(start);
+    const y1 = cy + r * Math.sin(start);
+    const x2 = cx + r * Math.cos(end);
+    const y2 = cy + r * Math.sin(end);
+    const large = angle > Math.PI ? 1 : 0;
+    const color = defaultColors[i % defaultColors.length];
+    svg += `<path d="M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${large} 1 ${x2},${y2} Z" fill="${color}" opacity="0.92"/>`;
+    // 中间标签
+    if (angle > 0.2) {
+      const mid = start + angle / 2;
+      const tx = cx + r * 0.6 * Math.cos(mid);
+      const ty = cy + r * 0.6 * Math.sin(mid);
+      svg += `<text x="${tx}" y="${ty}" text-anchor="middle" font-size="10" fill="white" font-weight="700">${(v/total*100).toFixed(0)}%</text>`;
+    }
+    // 图例
+    svg += `<rect x="${W-180}" y="${30 + i*28}" width="14" height="14" fill="${color}" rx="2"/>`;
+    svg += `<text x="${W-160}" y="${41 + i*28}" font-size="12" fill="#0f2340" font-weight="600">${escapeHtml(k.length>10?k.slice(0,10)+'...':k)}</text>`;
+    svg += `<text x="${W-160}" y="${54 + i*28}" font-size="11" fill="#6b7280">${fmt(v)} 单 · ${(v/total*100).toFixed(1)}%</text>`;
+    start = end;
+  });
+  svg += `</svg>`;
+  div.innerHTML = svg;
+}
+
+// 平均折标率 / 件均FYP / 件均标保 三件套 都用"数字+趋势"格式
+function renderMetricCard(canvasId, currentValue, prevValue, valueFmt, labelText) {
+  const div = $(canvasId);
+  if (!currentValue && currentValue !== 0) { div.innerHTML = '<div class="empty">无数据</div>'; return; }
+  const delta = compareMode !== 'none' && prevValue ? ((currentValue - prevValue) / prevValue * 100) : null;
+  const deltaHtml = delta === null ? '' :
+    `<span class="delta ${delta > 0.5 ? 'up' : delta < -0.5 ? 'down' : 'flat'}">${delta > 0 ? '↑' : delta < 0 ? '↓' : '—'} ${Math.abs(delta).toFixed(1)}%</span>`;
+  div.innerHTML = `
+    <div class="metric-card">
+      <div class="mc-value">${valueFmt(currentValue)}</div>
+      <div class="mc-sub">${labelText}${deltaHtml}</div>
+    </div>
+  `;
+}
+
+function renderTrendOnlyChart(canvasId, cur, prev, isPercent, valueFmt) {
+  const div = $(canvasId);
+  const labels = cur.labels;
+  if (!labels.length) { div.innerHTML = '<div class="empty">无数据</div>'; return; }
+  const W = 480, H = 180, P = { l: 40, r: 16, t: 16, b: 36 };
+  const cw = W - P.l - P.r, ch = H - P.t - P.b;
+  const allVals = labels.map(l => cur.data[l] || 0).concat(prev.labels.map(l => prev.data[l] || 0));
+  const max = Math.max(...allVals, 0) || 1;
+  const min = Math.min(...allVals, 0);
+  const yMin = isPercent ? Math.max(0, min - 2) : 0;
+  const range = Math.max(max - yMin, 0.0001);
+  const stepX = cw / Math.max(labels.length - 1, 1);
+  function pts(d) {
+    return labels.map((l, i) => ({
+      x: P.l + i * stepX,
+      y: P.t + ch - ((d[l] || yMin) - yMin) / range * ch,
+      l, v: d[l] || 0
+    }));
+  }
+  const pt = pts(cur.data);
+  const pp = pts(prev.data);
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 3; i++) {
+    const y = P.t + ch * i / 3;
+    const v = yMin + range * (1 - i/3);
+    svg += `<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#eef1f5"/>`;
+    svg += `<text x="${P.l - 4}" y="${y + 3}" text-anchor="end" font-size="9" fill="#9aa1ad">${valueFmt ? valueFmt(v) : v.toFixed(0)}</text>`;
+  }
+  if (compareMode !== 'none' && prev.labels.length) {
+    const pathP = pp.map((p,i) => (i===0?'M':'L')+p.x+','+p.y).join(' ');
+    svg += `<path d="${pathP}" fill="none" stroke="#c9a961" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.7"/>`;
+  }
+  const pathC = pt.map((p,i) => (i===0?'M':'L')+p.x+','+p.y).join(' ');
+  svg += `<path d="${pathC}" fill="none" stroke="#2c5c8a" stroke-width="2"/>`;
+  pt.forEach(p => svg += `<circle cx="${p.x}" cy="${p.y}" r="2.5" fill="#2c5c8a"/>`);
+  pt.forEach(p => {
+    const txt = /^\d{2}$/.test(p.l) ? p.l + '月' : (p.l.startsWith('W') ? p.l.replace('W', '周') : (p.l.startsWith('d') ? p.l.slice(1) + '日' : p.l));
+    svg += `<text x="${p.x}" y="${H - P.b + 12}" text-anchor="middle" font-size="8" fill="#9aa1ad">${escapeHtml(txt)}</text>`;
+  });
+  svg += `</svg>`;
+  return svg;
+}
+
+function renderProdSection() {
+  if (!rawRows.length) return;
+  const R = getRange();
+  const hasCmp = compareMode !== 'none' && R.prevStart;
+  const cur = getRows(R.curStart, R.curEnd, 'any');
+  const prev = hasCmp ? getRows(R.prevStart, R.prevEnd, 'any') : [];
+
+  // Top5 保司 / 产品
+  const topCompany = topN(cur, cols.company, 5);
+  threeBarChart('viz-保司', topCompany, '保司');
+  const topProduct = topN(cur, cols.product, 5);
+  threeBarChart('viz-产品', topProduct, '产品');
+
+  // 缴费期饼图(件数)
+  const termCount = {};
+  cur.forEach(r => {
+    const k = r._term || 'other';
+    termCount[k] = (termCount[k] || 0) + 1;
+  });
+  const termOrder = ['趸交','2年','3年','5年','10年及以上','other'];
+  const termOrdered = {};
+  termOrder.forEach(k => { if (termCount[k]) termOrdered[k] = termCount[k]; });
+  pieChart('viz-缴费期', termOrdered, ['#0f2340', '#2c5c8a', '#3a7bd5', '#c9a961', '#b8924a', '#d1d5db']);
+
+  // 货币结构
+  const currCount = {};
+  cur.forEach(r => {
+    const c = r._currency;
+    currCount[c] = (currCount[c] || 0) + 1;
+  });
+  pieChart('viz-货币', currCount, ['#16a34a', '#c9a961', '#dc2626', '#6b7280']);
+
+  // 三个"数字+趋势"指标
+  if (!cols.fyp || !cols.biz) {
+    $('viz-折标率').innerHTML = '<div class="empty">缺 FYP / 标保字段</div>';
+    $('viz-件均FYP').innerHTML = '<div class="empty">缺字段</div>';
+    $('viz-件均标保').innerHTML = '<div class="empty">缺字段</div>';
+    return;
+  }
+  function sumFypBiz(rows) {
+    const fyp = rows.reduce((s,r) => s + (parseFloat(r[cols.fyp]) || 0), 0);
+    const biz = rows.reduce((s,r) => s + (parseFloat(r[cols.biz]) || 0), 0);
+    let cnt = rows.length;
+    if (cols.policyNo) {
+      const s = new Set();
+      rows.forEach(r => { const k = String(r[cols.policyNo]).trim(); if (k) s.add(k); });
+      cnt = s.size;
+    }
+    return { fyp, biz, cnt, conversion: fyp > 0 ? biz / fyp * 100 : 0, avgFyp: cnt > 0 ? fyp / cnt : 0, avgBiz: cnt > 0 ? biz / cnt : 0 };
+  }
+  const curT = sumFypBiz(cur);
+  const prevT = hasCmp ? sumFypBiz(prev) : { conversion: 0, avgFyp: 0, avgBiz: 0 };
+
+  // 平均折标率
+  const convCur = buildSeriesData(cur, null, R.curStart, R.curEnd, R.curXAxisUnit); // 占位
+  // 重新算 - 折标率按桶
+  function convByBucket(rows, start, end, unit) {
+    const labels = generateLabels(start, end, unit);
+    const fypMap = {}, bizMap = {};
+    labels.forEach(l => { fypMap[l] = 0; bizMap[l] = 0; });
+    rows.forEach(r => {
+      if (!r._date) return;
+      if (r._date < start || r._date > end) return;
+      const l = bucketize(r._date, start, unit);
+      if (l in fypMap) {
+        fypMap[l] += parseFloat(r[cols.fyp]) || 0;
+        bizMap[l] += parseFloat(r[cols.biz]) || 0;
+      }
+    });
+    const data = {};
+    labels.forEach(l => data[l] = fypMap[l] > 0 ? bizMap[l] / fypMap[l] * 100 : 0);
+    return { labels, data };
+  }
+  const convCurData = convByBucket(cur, R.curStart, R.curEnd, R.curXAxisUnit);
+  const convPrevData = hasCmp ? convByBucket(prev, R.prevStart, R.prevEnd, R.curXAxisUnit) : { labels: [], data: {} };
+  $('viz-折标率').innerHTML = `
+    ${(() => {
+      const delta = compareMode !== 'none' && prevT.conversion ? ((curT.conversion - prevT.conversion)) : null;
+      const deltaHtml = delta === null ? '' :
+        `<span class="delta ${delta > 0.5 ? 'up' : delta < -0.5 ? 'down' : 'flat'}">${delta > 0 ? '↑' : delta < 0 ? '↓' : '—'} ${Math.abs(delta).toFixed(2)}pp</span>`;
+      return `<div class="metric-card">
+        <div class="mc-value">${curT.conversion.toFixed(2)}<span class="mc-unit">%</span></div>
+        <div class="mc-sub">⚖️ 平均折标率 · 标保÷FYP${deltaHtml}</div>
+      </div>
+      ${renderTrendOnlyChart('viz-折标率', convCurData, convPrevData, true, v => v.toFixed(1) + '%')}`;
+    })()}
+  `;
+  // 把渲染出来的 svg 嵌进去
+  $('viz-折标率').innerHTML = `
+    <div class="metric-card">
+      <div class="mc-value">${curT.conversion.toFixed(2)}<span class="mc-unit">%</span></div>
+      <div class="mc-sub">⚖️ 平均折标率 · 标保÷FYP${compareMode !== 'none' && prevT.conversion ? `<span class="delta ${(curT.conversion - prevT.conversion) > 0.5 ? 'up' : (curT.conversion - prevT.conversion) < -0.5 ? 'down' : 'flat'}">${(curT.conversion - prevT.conversion) > 0 ? '↑' : (curT.conversion - prevT.conversion) < 0 ? '↓' : '—'} ${Math.abs(curT.conversion - prevT.conversion).toFixed(2)}pp</span>` : ''}</div>
+    </div>
+    ${renderTrendOnlyChart('viz-折标率', convCurData, convPrevData, true, v => v.toFixed(1) + '%')}
+  `;
+
+  // 件均 FYP
+  function avgByBucket(rows, valueCol, start, end, unit) {
+    const labels = generateLabels(start, end, unit);
+    const sumMap = {}, cntMap = {};
+    labels.forEach(l => { sumMap[l] = 0; cntMap[l] = 0; });
+    rows.forEach(r => {
+      if (!r._date) return;
+      if (r._date < start || r._date > end) return;
+      const l = bucketize(r._date, start, unit);
+      if (l in sumMap) {
+        sumMap[l] += parseFloat(r[valueCol]) || 0;
+        if (cols.policyNo) {
+          const k = String(r[cols.policyNo]).trim();
+          if (k) cntMap[l]++;
+        } else {
+          cntMap[l]++;
+        }
+      }
+    });
+    const data = {};
+    labels.forEach(l => data[l] = cntMap[l] > 0 ? sumMap[l] / cntMap[l] : 0);
+    return { labels, data };
+  }
+  const fypCurData = avgByBucket(cur, cols.fyp, R.curStart, R.curEnd, R.curXAxisUnit);
+  const fypPrevData = hasCmp ? avgByBucket(prev, cols.fyp, R.prevStart, R.prevEnd, R.curXAxisUnit) : { labels: [], data: {} };
+  $('viz-件均FYP').innerHTML = `
+    <div class="metric-card">
+      <div class="mc-value">${fmtMoney(curT.avgFyp)}</div>
+      <div class="mc-sub">💵 件均 FYP${compareMode !== 'none' && prevT.avgFyp ? ` <span class="delta ${curT.avgFyp > prevT.avgFyp ? 'up' : curT.avgFyp < prevT.avgFyp ? 'down' : 'flat'}">${curT.avgFyp > prevT.avgFyp ? '↑' : curT.avgFyp < prevT.avgFyp ? '↓' : '—'} ${prevT.avgFyp ? Math.abs((curT.avgFyp - prevT.avgFyp) / prevT.avgFyp * 100).toFixed(1) : '?'}%</span>` : ''}</div>
+    </div>
+    ${renderTrendOnlyChart('viz-件均FYP', fypCurData, fypPrevData, false, v => '$'+(v/1000).toFixed(1)+'k')}
+  `;
+
+  // 件均标保
+  const bizCurData = avgByBucket(cur, cols.biz, R.curStart, R.curEnd, R.curXAxisUnit);
+  const bizPrevData = hasCmp ? avgByBucket(prev, cols.biz, R.prevStart, R.prevEnd, R.curXAxisUnit) : { labels: [], data: {} };
+  $('viz-件均标保').innerHTML = `
+    <div class="metric-card">
+      <div class="mc-value">${fmt(curT.avgBiz, 0)}</div>
+      <div class="mc-sub">💵 件均标保${compareMode !== 'none' && prevT.avgBiz ? ` <span class="delta ${curT.avgBiz > prevT.avgBiz ? 'up' : curT.avgBiz < prevT.avgBiz ? 'down' : 'flat'}">${curT.avgBiz > prevT.avgBiz ? '↑' : curT.avgBiz < prevT.avgBiz ? '↓' : '—'} ${prevT.avgBiz ? Math.abs((curT.avgBiz - prevT.avgBiz) / prevT.avgBiz * 100).toFixed(1) : '?'}%</span>` : ''}</div>
+    </div>
+    ${renderTrendOnlyChart('viz-件均标保', bizCurData, bizPrevData, false, v => (v/1000).toFixed(1)+'k')}
+  `;
+
+  $('prod-tag').textContent = `${R.curLabel} · ${cur.length} 单 · 不区分状态`;
+}
+
+function hBarTable(arr, label) {
+  if (!arr.length) return '<div class="empty">无数据</div>';
+  const max = Math.max(...arr.map(a => a.avg), 1);
+  return `
+    <table class="num-table">
+      <thead><tr><th>${arr[0].name.length > 6 ? '' : ''}</th><th class="num">${label}</th><th class="num">件数</th></tr></thead>
+      <tbody>
+        ${arr.map(a => {
+          const w = a.avg / max * 100;
+          return `<tr class="htr">
+            <td style="min-width:120px;"><b>${escapeHtml(a.name.length>14?a.name.slice(0,14)+'...':a.name)}</b></td>
+            <td class="num" style="width:45%;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="flex:1;background:#f3f4f6;border-radius:3px;height:8px;overflow:hidden;">
+                  <div style="width:${w}%;background:linear-gradient(90deg,#2c5c8a,#3a7bd5);height:100%;"></div>
+                </div>
+                <span style="color:var(--ink);font-weight:600;min-width:80px;text-align:right;">${fmtMoney(a.avg)}</span>
+              </div>
+            </td>
+            <td class="num" style="color:var(--mute);">${fmt(a.count)}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ===========================================
+// === 团队 ===
+// ===========================================
+function renderTeamSection() {
+  if (!rawRows.length) return;
+  const R = getRange();
+  const t = getRows(R.curStart, R.curEnd, 'valid');
+  const targets = JSON.parse(localStorage.getItem('sales_targets_v2') || '{}');
+  const teamTargets = JSON.parse(localStorage.getItem('team_targets_v2') || '{}');
+
+  // 月数计算 = range 跨多少个 YYYY-MM
+  const months = new Set();
+  getRows(R.curStart, R.curEnd, 'any').forEach(r => { if (r._month) months.add(r._month); });
+  const monthCnt = Math.max(1, months.size);
+
+  // 分组:部门 → 销售
+  const grouped = {};
+  t.forEach(r => {
+    const dept = r._dept || '（未分部门）';
+    const name = String(r[cols.sales] || '').trim();
+    if (!name) return;
+    if (!grouped[dept]) grouped[dept] = { sales: {}, totalBiz: 0, members: 0 };
+    if (!grouped[dept].sales[name]) grouped[dept].sales[name] = { biz: 0, type: r._salesType };
+    grouped[dept].sales[name].biz += parseFloat(r[cols.biz]) || 0;
+  });
+
+  // 目标管理里有但 valid 数据里没有的销售 → 也算 0
+  Object.entries(targets).forEach(([name, tInfo]) => {
+    const target = parseFloat(tInfo.target || 0);
+    const dept = tInfo.dept || '（未分部门）';
+    if (target > 0) {
+      if (!grouped[dept]) grouped[dept] = { sales: {}, totalBiz: 0, members: 0 };
+      if (!grouped[dept].sales[name]) grouped[dept].sales[name] = { biz: 0, type: getSalesType(dept) };
+    }
+  });
+
+  // 计算
+  Object.keys(grouped).forEach(d => {
+    const g = grouped[d];
+    g.members = Object.keys(g.sales).length;
+    g.totalBiz = Object.values(g.sales).reduce((s,v) => s + v.biz, 0);
+    g.perCapita = g.members > 0 ? g.totalBiz / g.members : 0;
+    g.deptTeamTarget = parseFloat(teamTargets[d]) || 0;
+    g.deptTarget = g.deptTeamTarget > 0 ? g.deptTeamTarget * monthCnt : Object.values(g.sales).reduce((s,v) => {
+      const t = parseFloat(targets[Object.keys(g.sales).find(n => g.sales[n] === v)]?.target || 0);
+      return s + t * monthCnt;
+    }, 0);
+    g.completion = g.deptTarget > 0 ? g.totalBiz / g.deptTarget * 100 : 0;
+    g.completeCnt = 0;
+    g.passCnt = 0;
+    g.salesPctList = [];
+    Object.entries(g.sales).forEach(([name, s]) => {
+      const t = parseFloat(targets[name]?.target || 0);
+      if (t > 0) {
+        const tp = s.biz / (t * monthCnt) * 100;
+        g.salesPctList.push(tp);
+        if (tp >= 100) g.completeCnt++;
+        if (tp >= 60) g.passCnt++;
+      }
+    });
+    g.salesWithTarget = g.salesPctList.length;
+    g.completionPct = g.salesWithTarget > 0 ? g.completeCnt / g.salesWithTarget * 100 : 0;
+    g.passPct = g.salesWithTarget > 0 ? g.passCnt / g.salesWithTarget * 100 : 0;
+    const bizs = Object.values(g.sales).map(s => s.biz);
+    const mean = bizs.length > 0 ? bizs.reduce((a,b)=>a+b,0)/bizs.length : 0;
+    g.std = bizs.length > 1 ? Math.sqrt(bizs.reduce((s,v)=>s+(v-mean)**2,0)/(bizs.length-1)) : 0;
+    g.cv = mean > 0 ? g.std / mean * 100 : 0;
+  });
+
+  // 过滤空组
+  Object.keys(grouped).forEach(d => { if (grouped[d].members === 0) delete grouped[d]; });
+
+  const depts = Object.entries(grouped).sort((a,b) => b[1].perCapita - a[1].perCapita);
+
+  // === 人均业绩 ===
+  $('viz-人均').innerHTML = depts.length ? `
+    <div class="team-list">
+      ${depts.map(([d, g]) => `
+        <div class="team-card">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="font-weight:700;color:var(--ink);font-size:14px;min-width:140px;">${escapeHtml(d)}</div>
+            <div style="flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;color:var(--mute);">
+              <div><span style="display:block;font-size:11px;color:var(--mute);">成员</span><span style="font-size:14px;font-weight:700;color:var(--ink);">${g.members}<span style="font-size:11px;color:var(--mute);"> 人</span></span></div>
+              <div><span style="display:block;font-size:11px;color:var(--mute);">总业绩</span><span style="font-size:14px;font-weight:700;color:var(--ink);">${fmt(g.totalBiz,0)}</span></div>
+              <div><span style="display:block;font-size:11px;color:var(--mute);">部门目标</span><span style="font-size:14px;font-weight:700;color:var(--ink);">${g.deptTarget > 0 ? fmt(g.deptTarget,0) : '-'}</span></div>
+              <div><span style="display:block;font-size:11px;color:var(--mute);">完成率</span><span style="font-size:14px;font-weight:700;color:${g.completion>=100?'var(--ok)':g.completion>=60?'var(--ink-3)':'var(--down)'};">${g.deptTarget > 0 ? g.completion.toFixed(1)+'%' : '无目标'}</span></div>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;align-items:center;gap:10px;">
+            <span style="font-size:11px;color:var(--mute);min-width:60px;">人均业绩</span>
+            <div style="flex:1;background:#f3f4f6;border-radius:4px;height:12px;overflow:hidden;position:relative;">
+              <div style="width:${Math.min(g.perCapita/Math.max(...depts.map(x=>x[1].perCapita))*100, 100)}%;background:linear-gradient(90deg,var(--ink-2),var(--ink-3));height:100%;"></div>
+            </div>
+            <span style="font-weight:700;color:var(--ink);font-feature-settings:tnum;font-size:13px;min-width:90px;text-align:right;">${fmt(g.perCapita,0)}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  ` : '<div class="empty">无有效销售</div>';
+
+  // === 达标率 / 及格率 ===
+  $('viz-达标率').innerHTML = depts.length ? `
+    <table class="num-table">
+      <thead>
+        <tr>
+          <th>部门</th>
+          <th class="num">达标人数</th>
+          <th class="num">及格人数</th>
+          <th class="num">有效销售</th>
+          <th class="num" style="width:120px;">✅ 达标率</th>
+          <th class="num" style="width:120px;">🆗 及格率</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${depts.map(([d, g]) => {
+          const c1 = g.completionPct, c2 = g.passPct;
+          return `<tr class="htr">
+            <td><b>${escapeHtml(d)}</b></td>
+            <td class="num">${g.completeCnt}</td>
+            <td class="num">${g.passCnt}</td>
+            <td class="num">${g.salesWithTarget}</td>
+            <td class="num">${miniBar(c1, 100, '#16a34a', c1.toFixed(0)+'%')}</td>
+            <td class="num">${miniBar(c2, 100, '#c9a961', c2.toFixed(0)+'%')}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    <div style="margin-top:14px;padding:12px;background:#fff7ed;border-left:3px solid #f59e0b;border-radius:6px;font-size:12px;color:#92400e;">
+      <b>💡 解读：</b>目标数据来自 02 的「🎯 目标管理」(<code style="background:white;padding:1px 4px;border-radius:3px;">localStorage.sales_targets_v2</code>)。无目标销售不计入分母。
+    </div>
+  ` : '<div class="empty">需在 02 设置目标</div>';
+
+  // === 标准差 ===
+  $('viz-标准差').innerHTML = depts.length ? `
+    <table class="num-table">
+      <thead><tr><th>部门</th><th class="num">业绩均值</th><th class="num">标准差</th><th class="num">变异系数 CV</th><th class="num">分布特征</th></tr></thead>
+      <tbody>
+        ${depts.map(([d, g]) => {
+          const mean = g.members > 0 ? g.totalBiz / g.members : 0;
+          const cv = g.cv;
+          const tag = cv < 30 ? '<span style="color:var(--down);">集中（少数人扛大头）</span>' : cv > 60 ? '<span style="color:var(--ok);">分散（大家均衡）</span>' : '<span style="color:#f59e0b;">中等</span>';
+          return `<tr class="htr">
+            <td><b>${escapeHtml(d)}</b></td>
+            <td class="num">${fmt(mean, 0)}</td>
+            <td class="num">${fmt(g.std, 0)}</td>
+            <td class="num">${cv.toFixed(1)}%</td>
+            <td class="num">${tag}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    <div style="margin-top:14px;padding:12px;background:#f0f9ff;border-left:3px solid #2c5c8a;border-radius:6px;font-size:12px;color:#1e3a5f;">
+      <b>📐 怎么看：</b>CV &lt; 30% = 业务集中在少数销售；CV &gt; 60% = 大家均衡；30-60% = 中等
+    </div>
+  ` : '<div class="empty">无有效销售</div>';
+
+  // === 完成率分布 ===
+  const allPct = [];
+  depts.forEach(([d, g]) => g.salesPctList.forEach(p => allPct.push(p)));
+  const segments = [
+    { label: '0-60%', min: 0, max: 60, color: '#dc2626' },
+    { label: '60-100%', min: 60, max: 100, color: '#f59e0b' },
+    { label: '100-150%', min: 100, max: 150, color: '#16a34a' },
+    { label: '150%+', min: 150, max: Infinity, color: '#0f2340' },
+  ];
+  const segCnt = segments.map(s => allPct.filter(p => p >= s.min && p < s.max).length);
+  $('viz-完成率分布').innerHTML = allPct.length ? `
+    <div style="display:flex;height:32px;border-radius:8px;overflow:hidden;margin-bottom:14px;">
+      ${segCnt.map((c, i) => `<div style="flex:${c};background:${segments[i].color};display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;">${c > 0 ? c : ''}</div>`).join('')}
+    </div>
+    <table class="num-table">
+      <thead><tr><th>区间</th><th class="num">人数</th><th class="num">占比</th></tr></thead>
+      <tbody>
+        ${segments.map((s, i) => `<tr class="htr">
+          <td><span style="display:inline-block;width:10px;height:10px;background:${s.color};border-radius:2px;margin-right:8px;vertical-align:middle;"></span><b>${s.label}</b></td>
+          <td class="num">${segCnt[i]}</td>
+          <td class="num">${(segCnt[i]/allPct.length*100).toFixed(1)}%</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div style="margin-top:14px;text-align:center;font-size:12px;color:var(--mute);">
+      共 ${allPct.length} 名有目标的销售
+    </div>
+  ` : '<div class="empty">需在 02 设置目标</div>';
+
+  // === Top 3 销售（按销售类型分别） ===
+  const allSales = [];
+  Object.entries(grouped).forEach(([d, g]) => {
+    Object.entries(g.sales).forEach(([name, s]) => {
+      const t = parseFloat(targets[name]?.target || 0);
+      const tp = t > 0 ? s.biz / (t * monthCnt) * 100 : 0;
+      allSales.push({ name, dept: d, biz: s.biz, pct: tp, target: t, type: s.type });
+    });
+  });
+  const renderTop3 = (id, type, label) => {
+    const top = allSales.filter(s => s.type === type).sort((a,b) => b.biz - a.biz).slice(0, 3);
+    $(id).innerHTML = top.length ? `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        ${top.map((s, i) => `
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(180deg,#f8fbff,#ffffff);border-radius:10px;border:1px solid var(--line);">
+            <div style="font-size:24px;font-weight:800;color:${['#c9a961','#9aa1ad','#cd7f32'][i]};width:36px;text-align:center;">${['🥇','🥈','🥉'][i]}</div>
+            <div style="flex:1;">
+              <div style="font-weight:700;color:var(--ink);">${escapeHtml(s.name)}</div>
+              <div style="font-size:11px;color:var(--mute);">${escapeHtml(s.dept)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:700;color:var(--ink);font-feature-settings:tnum;">${fmt(s.biz, 0)}</div>
+              <div style="font-size:11px;color:${s.pct>=100?'var(--ok)':s.pct>=60?'#f59e0b':s.pct>0?'var(--ink-3)':'var(--mute)'};">${s.target > 0 ? s.pct.toFixed(0)+'% 完成' : '无目标'}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    ` : `<div class="empty">无 ${label} 销售</div>`;
+  };
+  renderTop3('viz-Top3BD', 'BD', 'BD');
+  renderTop3('viz-Top3Planner', '规划师', '规划师');
+
+  $('team-tag').textContent = `${R.curLabel} · 仅签单保单 · ${t.length} 单`;
+
+  // 保存给 AI 用
+  window.__teamData__ = { grouped: Object.fromEntries(depts), allSales, cur: t };
+}
+
+function miniBar(pct, max, color, text) {
+  return `<div style="display:flex;align-items:center;gap:8px;">
+    <div style="flex:1;background:#f3f4f6;border-radius:3px;height:10px;overflow:hidden;">
+      <div style="width:${Math.min(pct/max*100, 100)}%;background:${color};height:100%;"></div>
+    </div>
+    <span style="color:${color};font-weight:700;font-size:13px;min-width:50px;text-align:right;">${text}</span>
+  </div>`;
+}
+
+// ===========================================
+// === AI 报告 ===
+// ===========================================
+async function aiAnalyze() {
+  if (!rawRows.length) { setStatus('err', '❌ 请先上传数据'); return; }
+  $('ai-btn').disabled = true;
+  $('ai-btn').textContent = '⏳ AI 分析中...';
+  const prompt = buildPrompt();
+  try {
+    const report = await callDeepSeek(prompt);
+    lastReport = report;
+    report.mode = 'DeepSeek';
+    renderReport(report);
+    setStatus('ok', '✅ AI 报告已生成');
+  } catch (e) {
+    console.warn(e);
+    const report = templateReport();
+    lastReport = report;
+    report.mode = '模板';
+    renderReport(report);
+    setStatus('ok', '✅ 已用模板生成(DeepSeek 失败或无 Key)');
+  } finally {
+    $('ai-btn').disabled = false;
+    $('ai-btn').textContent = '🚀 生成部门业务分析报告';
+  }
+}
+
+function buildPrompt() {
+  const R = getRange();
+  const cur = getRows(R.curStart, R.curEnd, 'any');
+  const valid = getRows(R.curStart, R.curEnd, 'valid');
+  const biz = cur.reduce((s,r)=>s+(parseFloat(r[cols.biz])||0),0);
+  const fyp = cur.reduce((s,r)=>s+(parseFloat(r[cols.fyp])||0),0);
+  const conv = fyp > 0 ? biz / fyp * 100 : 0;
+  const salesArr = window.__teamData__?.allSales || [];
+  const topSales = salesArr.slice(0,5).map(s => `${s.name}(${s.dept} 完成率${s.pct.toFixed(0)}%)`);
+  const deptData = window.__teamData__?.grouped || {};
+  const deptSummary = Object.entries(deptData).map(([d, g]) =>
+    `${d}: 人均${fmt(g.perCapita,0)} 达标率${g.completionPct.toFixed(0)}% 标准差${g.std.toFixed(0)} CV${g.cv.toFixed(0)}%`);
+
+  return `你是水滴创新业务部的资深业务数据分析师,请基于以下数据出一份"部门业务全景分析"。
+
+【数据快照 · ${R.curLabel}】
+- 总件数: ${cur.length} 单 / 总 FYP: $${fmt(fyp)} / 总标保: ${fmt(biz,0)}
+- 平均折标率: ${conv.toFixed(1)}%
+- 签单保单(团队视角): ${valid.length} 单
+- 销售 Top 5: ${topSales.join('、') || '无'}
+- 部门概况: ${deptSummary.join(' / ') || '无'}
+
+【规则提示】
+- 产能/产品板块不区分保单状态;团队板块仅看 未繳費/已繳費/已承保
+
+请输出严格 JSON(中文,500 字内洞察+建议):
+{
+  "highlights": ["亮点 1", "亮点 2", "亮点 3"],
+  "risks": ["风险 1", "风险 2", "风险 3"],
+  "recommendations": ["建议 1", "建议 2", "建议 3", "建议 4", "建议 5"]
+}`;
+}
+
+async function callDeepSeek(prompt) {
+  const key = localStorage.getItem('ds_key');
+  if (!key) throw new Error('no key');
+  const r = await fetch('https://api.deepseek.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({
+      model: 'deepseek-chat',
+      messages: [
+        { role: 'system', content: '你是销售业务数据分析师,输出严格 JSON。' },
+        { role: 'user', content: prompt }
+      ],
+      response_format: { type: 'json_object' },
+      temperature: 0.5
+    })
+  });
+  if (!r.ok) throw new Error('API ' + r.status);
+  const j = await r.json();
+  return JSON.parse(j.choices[0].message.content);
+}
+
+function templateReport() {
+  const data = window.__teamData__?.grouped || {};
+  const depts = Object.entries(data);
+  const highlights = [];
+  const risks = [];
+  const recs = [];
+  // 自动产出 3 亮点 / 3 风险 / 5 建议
+  depts.forEach(([d, g]) => {
+    if (g.completionPct >= 60) highlights.push(`${d}:达标率 ${g.completionPct.toFixed(0)}%,${g.completeCnt}/${g.salesWithTarget} 名销售达标`);
+    if (g.completionPct < 30 && g.deptTarget > 0) risks.push(`${d}:达标率仅 ${g.completionPct.toFixed(0)}%,差距较大`);
+    if (g.cv < 30 && g.salesWithTarget > 2) risks.push(`${d}:CV ${g.cv.toFixed(0)}%,少数销售扛大头,业务集中风险`);
+    if (g.cv > 60) highlights.push(`${d}:CV ${g.cv.toFixed(0)}%,团队业绩均衡`);
+  });
+  if (!highlights.length) highlights.push('整体业绩正常推进,未发现明显亮点');
+  if (!risks.length) risks.push('整体风险可控');
+  recs.push('对达标率 < 60% 的部门开 1v1 复盘,定责任人 + 措施 + 时间');
+  recs.push('对 CV > 60% 的部门,复制"标杆销售"打法到其他人');
+  recs.push('对头部 Top 3 销售做深度激励(奖杯、奖金、客户资源)');
+  recs.push('签单保单占比若是 < 80% → 跟进"未繳費"保单,加快转化');
+  recs.push('本月剩余周要做冲刺动员,明确冲刺目标 + 周末活动');
+  return { highlights, risks, recommendations: recs };
+}
+
+function renderReport(data) {
+  $('ai-mode-tag').innerHTML =
+    `<span class="mode-tag ${data.mode === 'DeepSeek' ? 'deepseek' : 'template'}">${data.mode === 'DeepSeek' ? '🤖 DeepSeek' : '📝 模板'}</span>`;
+  const text = `🌟 亮点\n${(data.highlights||[]).map(s=>'• '+s).join('\n')}\n\n⚠️ 风险\n${(data.risks||[]).map(s=>'• '+s).join('\n')}`;
+  $('ai-area').innerHTML = `
+    <h3>📋 部门业务分析报告</h3>
+    <div class="report-body"><b>🌟 亮点</b>\n${(data.highlights||[]).map(s=>'• '+escapeHtml(s)).join('\n')}\n\n<b>⚠️ 风险</b>\n${(data.risks||[]).map(s=>'• '+escapeHtml(s)).join('\n')}</div>
+    <div class="tips" style="margin-top:8px;">
+      ${(data.recommendations||[]).map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+    </div>
+    <div class="ai-actions" style="justify-content:flex-end;">
+      <button onclick="copyReport()">📋 复制报告</button>
+    </div>
+  `;
+  // 自动存纯文本
+  lastReportText = `🌟 亮点\n${(data.highlights||[]).map(s=>'• '+s).join('\n')}\n\n⚠️ 风险\n${(data.risks||[]).map(s=>'• '+s).join('\n')}\n\n💡 行动建议\n${(data.recommendations||[]).map(s=>'• '+s).join('\n')}`;
+}
+
+function copyReport() {
+  if (!lastReportText) { setStatus('err', '❌ 先生成报告'); return; }
+  navigator.clipboard.writeText(lastReportText).then(() => setStatus('ok', '✅ 已复制到剪贴板'));
+}
+
+// ===========================================
+// === AI 对话区（v2.2） ===
+// ===========================================
+
+// === 1. 构造 AI 上下文（v2.3 升级：原始数据 + 计算规则） ===
+// 给 AI 发 4 段内容：计算规则 / 本期明细 / 对比期明细 / 销售×月份透视
+// 目标：AI 可以回答“某某人 X 月几单”这类原始问题，不限于预计算指标
+function buildAIContext() {
+  if (!rawRows.length) return null;
+  const R = getRange();
+  const cur = getRows(R.curStart, R.curEnd, 'any');
+  const prev = (compareMode !== 'none' && R.prevStart) ? getRows(R.prevStart, R.prevEnd, 'any') : [];
+
+  // 计算规则文本
+  const rules = [
+    '【计算规则 & 业务定义】',
+    `· 折标业绩 = 「${cols.biz}」列直接读；FYP = 「${cols.fyp}」列（USD）`,
+    '· 折标率 = 折标业绩 ÷ FYP × 100%',
+    `· 件均 FYP = 总 FYP ÷ 件数；件均标保 = 总折标业绩 ÷ 件数`,
+    '· 销售类型：渠道拓展一部/二部 = BD，咨询顾问一部 = 规划师，其他 = 未知',
+    '· 有效保单状态（团队/达标计算用）：未繳費 / 已繳費 / 已承保',
+    '· 产能/产品板块不区分保单状态；团队板块仅看有效状态',
+    '· 达成率 = 个人累计折标业绩 ÷ 个人月度目标',
+    '· 分析范围 = 顶部选中的本期（可切换 年/月/周）',
+  ].join('\n');
+
+  // 单行序列化（精简字段以压 token）
+  // 保留：date / sales / dept / type / fyp / biz / status / company
+  // 删除：term / currency / product（需要时 AI 可以从聚合中看到）
+  function rowOf(r) {
+    return {
+      d: r._date,           // date
+      s: r[cols.sales] || '',  // sales
+      dept: r._dept || '',
+      t: r._salesType || '',   // type
+      fyp: Math.round(parseFloat(r[cols.fyp]) || 0),
+      biz: Math.round(parseFloat(r[cols.biz]) || 0),
+      st: r[cols.status] || '', // status
+      c: r[cols.company] || '', // company
+      v: r._valid ? 1 : 0,     // valid (有效保单)
+    };
+  }
+
+  // token 控制策略：
+  //   本期总量 ≤ 200 → 全量 cur + 全量 prev
+  //   本期总量 ≤ 800 → 全量 cur + 聚合 prev
+  //   本期总量 > 800 → Top 200 cur + 聚合 cur + 聚合 prev
+  // （DeepSeek-chat 上下文 32K；1 token ≈ 1.5 字符）
+  const totalRows = cur.length;
+  const FULL_LIMIT = 200;
+  const MEDIUM_LIMIT = 800;
+
+  let curBlock, prevBlock;
+  if (totalRows <= FULL_LIMIT) {
+    curBlock = { mode: 'full', rows: cur.map(rowOf) };
+    prevBlock = prev.length ? { mode: 'full', rows: prev.map(rowOf) } : null;
+  } else if (totalRows <= MEDIUM_LIMIT) {
+    curBlock = { mode: 'full', rows: cur.map(rowOf) };
+    prevBlock = prev.length ? { mode: 'agg', sampleSize: prev.length, agg: aggregateByDims(prev) } : null;
+  } else {
+    const curTop = cur.slice().sort((a,b) => (parseFloat(b[cols.biz])||0) - (parseFloat(a[cols.biz])||0)).slice(0, 200).map(rowOf);
+    curBlock = {
+      mode: 'top+agg',
+      sampleSize: cur.length,
+      topRows: curTop,
+      agg: aggregateByDims(cur),
+    };
+    prevBlock = prev.length ? {
+      mode: 'agg',
+      sampleSize: prev.length,
+      agg: aggregateByDims(prev),
+    } : null;
+  }
+
+  // 销售 × 月份 透视（用于趋势问题）
+  // token 控制：只在 ≤ 500 行时才发完整月份；否则只发“总览”
+  function salesByMonth(rows) {
+    const map = {};
+    rows.forEach(r => {
+      const m = r._date ? r._date.slice(0,7) : '';
+      const s = r[cols.sales] || '';
+      if (!m || !s) return;
+      if (!map[s]) map[s] = { dept: r._dept || '', type: r._salesType || '', months: {} };
+      map[s].months[m] = map[s].months[m] || { c: 0, f: 0, b: 0 };
+      map[s].months[m].c++;
+      map[s].months[m].f += Math.round(parseFloat(r[cols.fyp]) || 0);
+      map[s].months[m].b += Math.round(parseFloat(r[cols.biz]) || 0);
+    });
+    return map;
+  }
+  // 只在 cur 量少时发月份透视（避免重复 + 超 token）
+  const curByMonth = cur.length <= 300 ? salesByMonth(cur) : null;
+  const prevByMonth = prev.length && prev.length <= 300 ? salesByMonth(prev) : null;
+
+  return {
+    rules,
+    curRange: R.curLabel,
+    curStart: R.curStart,
+    curEnd: R.curEnd,
+    curStartMonth: R.curStart.slice(0,7),
+    curEndMonth: R.curEnd.slice(0,7),
+    compareMode: compareMode === 'none' ? null : (compareMode === 'yoy' ? '同比' : '环比'),
+    prevRange: R.prevLabel || null,
+    prevStart: R.prevStart,
+    prevEnd: R.prevEnd,
+    prevStartMonth: R.prevStart ? R.prevStart.slice(0,7) : null,
+    prevEndMonth: R.prevEnd ? R.prevEnd.slice(0,7) : null,
+    curBlock,
+    prevBlock,
+    salesByMonth: curByMonth,
+    salesByMonthPrev: prevByMonth,
+  };
+}
+
+// 维度聚合：销售×部门 / 部门×月份 / 保司×产品 等
+function aggregateByDims(rows) {
+  // 销售×部门（累计件数+折标+达成）
+  const bySales = {};
+  rows.forEach(r => {
+    const s = r[cols.sales] || '';
+    if (!s) return;
+    if (!bySales[s]) bySales[s] = { dept: r._dept || '', type: r._salesType || '', count: 0, fyp: 0, biz: 0, validCount: 0 };
+    bySales[s].count++;
+    bySales[s].fyp += Math.round(parseFloat(r[cols.fyp]) || 0);
+    bySales[s].biz += Math.round(parseFloat(r[cols.biz]) || 0);
+    if (r._valid) bySales[s].validCount++;
+  });
+  // 保司 / 产品 / 缴费期 / 货币 分布
+  function groupSum(col, valCol) {
+    const m = {};
+    rows.forEach(r => {
+      const k = r[col] || '（未填）';
+      m[k] = (m[k] || 0) + (Math.round(parseFloat(r[valCol]) || 0));
+    });
+    return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,15)
+      .map(([k,v])=>({ name:k, val:v }));
+  }
+  const byCompany = groupSum(cols.company, cols.biz);
+  const byProduct = groupSum(cols.product, cols.biz);
+  const byTerm = groupSum('_term', cols.biz);
+  const byCurrency = groupSum('_currency', cols.biz);
+  return { bySales, byCompany, byProduct, byTerm, byCurrency };
+}
+
+// === 2. 对话渲染 ===
+function appendChat(role, text, mode) {
+  const box = $('chat-messages');
+  if (!box) return;
+  const msg = document.createElement('div');
+  msg.className = 'chat-msg ' + role;
+  if (role === 'thinking') msg.classList.add('thinking');
+  // 简单 markdown 渲染：· 加粗 + 换行
+  if (role === 'ai' || role === 'thinking') {
+    let html = escapeHtml(text);
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    html = html.replace(/\n/g, '<br>');
+    msg.innerHTML = html;
+  } else {
+    msg.textContent = text;
+  }
+  box.appendChild(msg);
+  box.scrollTop = box.scrollHeight;
+  return msg;
+}
+
+function askQuick(el) {
+  const q = el.textContent.trim();
+  $('chat-input').value = q;
+  sendChat();
+}
+
+async function sendChat() {
+  const input = $('chat-input');
+  const q = (input.value || '').trim();
+  if (!q) return;
+  if (!rawRows.length) {
+    appendChat('ai', '请先上传数据后,我才能回答。');
+    return;
+  }
+  input.value = '';
+  appendChat('user', q);
+
+  const ctx = buildAIContext();
+  if (!ctx) { appendChat('ai', '数据上下文构造失败。'); return; }
+
+  const key = (localStorage.getItem('ds_key') || '').trim();
+
+  // === 无 Key 降级：走本地规则 ===
+  if (!key) {
+    const fallback = localRuleAnswer(q, ctx);
+    appendChat('ai', fallback + '\n\n<span style="color:#888;font-size:12px;">💡 未配置 DeepSeek Key，只能回答预设问题。点上方“⚙ API Key”配置后可问开放式问题。</span>');
+    return;
+  }
+
+  // === 有 Key 走 DeepSeek ===
+  const thinking = appendChat('thinking', '⏳ AI 思考中...');
+  try {
+    const prompt = buildChatPrompt(q, ctx);
+    const r = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        messages: [
+          { role: 'system', content: '你是水滴创新业务部的资深业务数据分析师。已提供完整明细数据 + 计算规则，你可以根据需要筛选/聚合/排序。回答简洁，中文，1-3 段。可用 **加粗** 重点，可用 • 列举。不要说"根据数据"，直接给数字和结论。' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.3
+      })
+    });
+    if (!r.ok) throw new Error('API ' + r.status);
+    const j = await r.json();
+    const reply = j.choices?.[0]?.message?.content?.trim() || '（AI 未返回内容）';
+    thinking.classList.remove('thinking');
+    thinking.innerHTML = escapeHtml(reply).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  } catch (e) {
+    console.warn(e);
+    thinking.classList.remove('thinking');
+    thinking.innerHTML = '❌ AI 调用失败：' + escapeHtml(e.message) + '<br><span style="color:#888;font-size:12px;">将使用本地规则回答↓</span>';
+    appendChat('ai', localRuleAnswer(q, ctx));
+  }
+}
+
+function buildChatPrompt(q, ctx) {
+  // token 控制：总量 ≤ 2000 则发全量；否则发 “总览 + Top200 + 维度聚合”
+  const payload = {
+    rules: ctx.rules,
+    curRange: ctx.curRange,
+    curStart: ctx.curStart,
+    curEnd: ctx.curEnd,
+    compareMode: ctx.compareMode,
+    prevRange: ctx.prevRange,
+    prevStart: ctx.prevStart,
+    prevEnd: ctx.prevEnd,
+    cur: ctx.curBlock.mode === 'full' ? { rows: ctx.curBlock.rows } : { sampleSize: ctx.curBlock.sampleSize, topRows: ctx.curBlock.topRows, agg: ctx.curBlock.agg },
+    prev: ctx.prevBlock ? (ctx.prevBlock.mode === 'full' ? { rows: ctx.prevBlock.rows } : { sampleSize: ctx.prevBlock.sampleSize, topRows: ctx.prevBlock.topRows, agg: ctx.prevBlock.agg }) : null,
+    salesByMonth: ctx.salesByMonth,
+    salesByMonthPrev: ctx.salesByMonthPrev,
+  };
+  return `以下是你管理的业务部门的完整明细数据（已脱敏），你可以根据需要过滤、聚合、排序、计数、求和。
+
+${JSON.stringify(payload, null, 2)}
+
+用户的问题:「${q}」
+
+请直接回答。如果涉及排名/计数/求和，请说出具体数字（件数、金额、保单号如有）。`;
+}
+
+// === 3. 本地规则回答（无 Key 降级 / AI 失败 fallback） ===
+// 从 curBlock.rows 临时聚合，不依赖 ctx 预先算的指标。
+function localRuleAnswer(q, ctx) {
+  // 从 ctx.salesByMonth 等聚合时，curRows 是 rowOf 后的精简对象。
+  // 本地规则里需要“保司/产品/缴费期/货币”这些 ctx.rowOf 不含的字段 → 拼个【完整行索引】
+  // 1. curRows 仍是 rowOf 后的（供“按 d/s”查）
+  const curRows = ctx.curBlock.mode === 'full' ? ctx.curBlock.rows : (ctx.curBlock.topRows || []);
+  const prevRows = ctx.prevBlock ? (ctx.prevBlock.mode === 'full' ? ctx.prevBlock.rows : (ctx.prevBlock.topRows || [])) : [];
+  // 2. 但本地规则里查保司/产品/缴费期/货币要靠 _term/_currency/cols.company/cols.product
+  // 这些不在 rowOf 里 → 取自 rawRows
+  const R = getRange();
+  const curRaw = getRows(R.curStart, R.curEnd, 'any');
+  const prevRaw = (compareMode !== 'none' && R.prevStart) ? getRows(R.prevStart, R.prevEnd, 'any') : [];
+  // ⚠️ 超量/聚合 模式下 topRows 是 TopN 或不存在——代表不了全量，回答里说明
+  const isSample = ctx.curBlock.mode !== 'full';
+  const sampleNote = isSample ? '\n（提示：数据量超过 800 行，仅取 Top 200 作为样本；如需精确查询请缩小范围或配置 DeepSeek Key）' : '';
+
+  // 算总件 / FYP / 折标
+  const curCnt = curRows.length;
+  const curFyp = curRows.reduce((s,r)=>s+(r.fyp||0), 0);
+  const curBiz = curRows.reduce((s,r)=>s+(r.biz||0), 0);
+  const curConv = curFyp > 0 ? (curBiz / curFyp * 100) : 0;
+  const prevCnt = prevRows.length;
+  const prevFyp = prevRows.reduce((s,r)=>s+(r.fyp||0), 0);
+  const prevBiz = prevRows.reduce((s,r)=>s+(r.biz||0), 0);
+  const avgFyp = curCnt > 0 ? Math.round(curFyp / curCnt) : 0;
+  const avgBiz = curCnt > 0 ? Math.round(curBiz / curCnt) : 0;
+
+  // 销售 × 月份 透视（取自 ctx.salesByMonth，TopN 模式不可靠）
+  // 如果 ctx.salesByMonth 为 null（>300 单），从 curRows 临时聚合
+  let salesByMonth = ctx.salesByMonth;
+  if (!salesByMonth) {
+    salesByMonth = {};
+    curRows.forEach(r => {
+      const m = r.d ? r.d.slice(0,7) : '';
+      if (!m || !r.s) return;
+      if (!salesByMonth[r.s]) salesByMonth[r.s] = { dept: r.dept || '', type: r.t || '', months: {} };
+      salesByMonth[r.s].months[m] = salesByMonth[r.s].months[m] || { c: 0, f: 0, b: 0 };
+      salesByMonth[r.s].months[m].c++;
+      salesByMonth[r.s].months[m].f += r.fyp || 0;
+      salesByMonth[r.s].months[m].b += r.biz || 0;
+    });
+  }
+  // sample 模式补充提示
+  const sampleHint = isSample ? '\n（提示：当前为 Top 200 样本，本查询仅覆盖样本中的销售）' : '';
+
+  // 部门透出
+  const deptMap = window.__teamData__?.grouped || {};
+  const depts = Object.entries(deptMap).map(([d, g]) => ({
+    name: d,
+    salesCount: g.salesCount || 0,
+    salesWithTarget: g.salesWithTarget || 0,
+    deptBiz: Math.round(g.deptBiz || 0),
+    perCapita: Math.round(g.perCapita || 0),
+    completionPct: +(g.completionPct || 0).toFixed(1),
+    std: Math.round(g.std || 0),
+    cv: +(g.cv || 0).toFixed(1),
+  }));
+  const allSales = window.__teamData__?.allSales || [];
+  const topBD = allSales.filter(s=>s.type==='BD').slice(0,3);
+  const topPlanner = allSales.filter(s=>s.type==='规划师').slice(0,3);
+
+  const lines = [];
+
+  // 销售类型分布
+  if (/销售类型|bd.*规划|规划.*bd|类型分布/i.test(q)) {
+    const t = { BD:0, 规划师:0, 未知:0 };
+    curRows.forEach(r => { t[r.type] = (t[r.type]||0) + 1; });
+    const total = t.BD + t.规划师 + t.未知;
+    if (total) {
+      lines.push('👥 销售类型分布（本期件数）：');
+      lines.push(`  BD: ${t.BD} 单（${(t.BD/total*100).toFixed(1)}%）`);
+      lines.push(`  规划师: ${t.规划师} 单（${(t.规划师/total*100).toFixed(1)}%）`);
+      if (t.未知 > 0) lines.push(`  未知: ${t.未知} 单（${(t.未知/total*100).toFixed(1)}%）`);
+    } else {
+      lines.push('暂无数据。');
+    }
+    return lines.join('\n') + sampleNote;
+  }
+
+  // 达标率 / 部门
+  if (/达标率|哪个部/.test(q)) {
+    if (depts.length) {
+      const sorted = depts.slice().sort((a,b)=>a.completionPct - b.completionPct);
+      const low = sorted[0];
+      const high = sorted[sorted.length - 1];
+      lines.push(`• 部门达标率（低→高）：`);
+      sorted.forEach(d => lines.push(`  - ${d.name}: ${d.completionPct}%（人均 $${d.perCapita.toLocaleString()}, CV ${d.cv}%）`));
+      if (low && low.completionPct < 50) lines.push(`\n📌 重点关注：${low.name}（达标率仅 ${low.completionPct}%）`);
+      if (high && high.completionPct >= 80) lines.push(`\n🏆 标杆：${high.name}（${high.completionPct}%）`);
+    } else {
+      lines.push('暂无部门数据。');
+    }
+    return lines.join('\n');
+  }
+
+  // Top 3 BD
+  if (/top\s*3\s*bd|bd\s*top|BD是谁|顶尖BD|头部BD/i.test(q)) {
+    if (topBD.length) {
+      lines.push('🏆 Top 3 BD（按折标业绩）：');
+      topBD.forEach((p,i) => lines.push(`  ${i+1}. ${p.name}（${p.dept}）· 折标 ${Math.round(p.biz).toLocaleString()} · 达成率 ${(p.pct||0).toFixed(1)}%`));
+    } else {
+      lines.push('暂无 BD 数据。');
+    }
+    return lines.join('\n');
+  }
+
+  // Top 3 规划师
+  if (/top\s*3\s*规划|规划师|顶尖规划师|头部规划师/i.test(q)) {
+    if (topPlanner.length) {
+      lines.push('🏆 Top 3 规划师：');
+      topPlanner.forEach((p,i) => lines.push(`  ${i+1}. ${p.name}（${p.dept}）· 折标 ${Math.round(p.biz).toLocaleString()} · 达成率 ${(p.pct||0).toFixed(1)}%`));
+    } else {
+      lines.push('暂无规划师数据。');
+    }
+    return lines.join('\n');
+  }
+
+  // 件均 FYP
+  if (/件均\s*fyp|件均fyp|fyp.*件均|单均.*fyp/i.test(q)) {
+    return `💵 件均 FYP = $${avgFyp.toLocaleString()}/件\n= FYP 总计 $${curFyp.toLocaleString()} ÷ 件数 ${curCnt} 单` + sampleNote;
+  }
+  if (/件均\s*标保|件均标保|单均.*标保|标保.*件均/i.test(q)) {
+    return `💵 件均标保 = ${avgBiz.toLocaleString()}/件\n= 折标业绩 ${curBiz.toLocaleString()} ÷ 件数 ${curCnt} 单` + sampleNote;
+  }
+
+  // 缴费期
+  if (/缴费|缴费期|趸交|年期/i.test(q)) {
+    const t = {};
+    curRaw.forEach(r => { const k = r._term || '（未填）'; t[k] = (t[k]||0) + 1; });
+    const total = Object.values(t).reduce((a,b)=>a+b, 0);
+    if (total) {
+      lines.push('📅 缴费期分布（件数）：');
+      Object.entries(t).sort((a,b)=>b[1]-a[1]).forEach(([k,v]) => lines.push(`  ${k}: ${v} 单（${(v/total*100).toFixed(1)}%）`));
+    } else {
+      lines.push('暂无数据。');
+    }
+    return lines.join('\n') + sampleNote;
+  }
+
+  // 货币
+  if (/货币|币种|usd|rmb|hkd/i.test(q)) {
+    const t = {};
+    curRaw.forEach(r => { const k = r._currency || '（未填）'; t[k] = (t[k]||0) + 1; });
+    const total = Object.values(t).reduce((a,b)=>a+b, 0);
+    if (total) {
+      lines.push('💱 货币分布：');
+      Object.entries(t).sort((a,b)=>b[1]-a[1]).forEach(([k,v]) => lines.push(`  ${k}: ${v} 单（${(v/total*100).toFixed(1)}%）`));
+    } else {
+      lines.push('暂无数据。');
+    }
+    return lines.join('\n') + sampleNote;
+  }
+
+  // 保司
+  if (/保司|公司|哪个保司|保司贡献/i.test(q)) {
+    const t = {};
+    curRaw.forEach(r => { const k = r[cols.company] || '（未填）'; t[k] = (t[k]||0) + (parseFloat(r[cols.biz])||0); });
+    const arr = Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    if (arr.length) {
+      const total = arr.reduce((s,[,v])=>s+v, 0);
+      lines.push('🏢 保司 Top 5（按折标业绩）：');
+      arr.forEach(([k,v],i) => lines.push(`  ${i+1}. ${k}: ${Math.round(v).toLocaleString()}（${(v/total*100).toFixed(1)}%）`));
+    } else {
+      lines.push('暂无保司数据。');
+    }
+    return lines.join('\n') + sampleNote;
+  }
+
+  // 产品
+  if (/产品|哪个产品|产品.*件均|件均.*产品/i.test(q)) {
+    const t = {};
+    curRaw.forEach(r => { const k = r[cols.product] || '（未填）'; t[k] = (t[k]||0) + (parseFloat(r[cols.biz])||0); });
+    const arr = Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    if (arr.length) {
+      const total = arr.reduce((s,[,v])=>s+v, 0);
+      lines.push('📦 产品 Top 5（按折标业绩）：');
+      arr.forEach(([k,v],i) => lines.push(`  ${i+1}. ${k}: ${Math.round(v).toLocaleString()}（${(v/total*100).toFixed(1)}%）`));
+    } else {
+      lines.push('暂无产品数据。');
+    }
+    return lines.join('\n') + sampleNote;
+  }
+
+  // 上月 / 同比 / 环比 / 对比
+  if (/上个月|上月|同比|环比|对比|比上期|跟上期|去年同期|对比上期|跟上个月/i.test(q)) {
+    if (ctx.compareMode) {
+      // prev 数据：优先用 prevRows，丢失/agg 模式时从 prevRaw 重算
+      let _prevCnt = prevRows.length, _prevFyp = prevFyp, _prevBiz = prevBiz;
+      if (ctx.prevBlock && ctx.prevBlock.mode === 'agg') {
+        _prevCnt = ctx.prevBlock.sampleSize || 0;
+        _prevFyp = (ctx.prevBlock.agg.bySales ? Object.values(ctx.prevBlock.agg.bySales).reduce((s,v)=>s+v.fyp,0) : 0);
+        _prevBiz = (ctx.prevBlock.agg.bySales ? Object.values(ctx.prevBlock.agg.bySales).reduce((s,v)=>s+v.biz,0) : 0);
+      }
+      const arrow = (c, p) => c >= p ? '↑' : '↓';
+      lines.push(`📈 对比（${ctx.compareMode} · ${ctx.prevRange || ''}）：`);
+      lines.push(`  件数: ${curCnt}（上期 ${_prevCnt}）${arrow(curCnt, _prevCnt)}`);
+      lines.push(`  FYP: $${curFyp.toLocaleString()}（上期 $${_prevFyp.toLocaleString()}）${arrow(curFyp, _prevFyp)}`);
+      lines.push(`  折标: ${curBiz.toLocaleString()}（上期 ${_prevBiz.toLocaleString()}）${arrow(curBiz, _prevBiz)}`);
+    } else {
+      lines.push('当前未开启对比模式。请在顶部选择「同比」或「环比」。');
+    }
+    return lines.join('\n') + sampleNote;
+  }
+
+  // 销售激励 / 该被激励
+  if (/激励|奖|标杆|明星|top.*销售|表扬|该夸|该奖/i.test(q)) {
+    const all = topBD.concat(topPlanner);
+    if (all.length) {
+      lines.push('🏆 建议激励对象（按达成率）：');
+      all.slice(0, 5).forEach((p,i) => lines.push(`  ${i+1}. ${p.name}（${p.dept}）· 折标 ${Math.round(p.biz).toLocaleString()} · 达成率 ${(p.pct||0).toFixed(1)}%`));
+    } else {
+      lines.push('暂无销售数据。');
+    }
+    return lines.join('\n');
+  }
+
+  // 整体概览
+  if (/总.*怎么样|总结|概览|整体|全部|全貌|总览/i.test(q)) {
+    lines.push(`📊 ${ctx.curRange} 整体概览：`);
+    lines.push(`  件数 ${curCnt} / FYP $${curFyp.toLocaleString()} / 折标 ${curBiz.toLocaleString()} / 折标率 ${curConv.toFixed(1)}%`);
+    lines.push(`  件均 FYP $${avgFyp.toLocaleString()} / 件均标保 ${avgBiz.toLocaleString()}`);
+    if (ctx.compareMode) {
+      let _prevBiz = prevBiz;
+      if (ctx.prevBlock && ctx.prevBlock.mode === 'agg') {
+        _prevBiz = (ctx.prevBlock.agg.bySales ? Object.values(ctx.prevBlock.agg.bySales).reduce((s,v)=>s+v.biz,0) : 0);
+      }
+      const trend = curBiz >= _prevBiz ? '增长' : '下滑';
+      lines.push(`  ${ctx.compareMode}（${ctx.prevRange}）: 折标${trend}（${_prevBiz.toLocaleString()} → ${curBiz.toLocaleString()}）`);
+    }
+    return lines.join('\n') + sampleNote;
+  }
+
+  // === 新增：个人查询（X 月 X 人几单 / FYP / 折标） ===
+  // 例: "李雪 2026-05 几单" / "李雪5月 几单" / "李雪 2026年5月 折标业绩" / "李雪 2026-05 FYP"
+  // 匹配: 姓名 + 年月(可“月”可无) + 可选 几/总 + 指标
+  const m = q.match(/^([\u4e00-\u9fa5·A-Za-z]+(?:\s+[\u4e00-\u9fa5·A-Za-z]+)*)\s*(?:(\d{4})\s*[-年/]\s*(\d{1,2})|(\d{1,2}))\s*月?(?:总共|总|累计)?(?:几|多少|多)?\s*(单|件|保单|FYP|保费|标保|折标|业绩)/);
+  if (m) {
+    const name = m[1].trim().replace(/[的呢吗啊了呀呀啊呗]/g, '').trim();
+    const yr = m[2] || (q.match(/(20\d{2})/) || [])[1] || new Date().getFullYear().toString();
+    const mo = String(m[3] || m[4]).padStart(2, '0');
+    const month = `${yr}-${mo}`;
+    const metric = m[5];
+    // 模糊匹配销售名
+    const found = Object.keys(salesByMonth).find(s => s.includes(name) || name.includes(s));
+    if (!found) {
+      return `本期（${month}）未找到姓「${name}」的销售。\n本期销售共 ${Object.keys(salesByMonth).length} 位。`;
+    }
+    const info = salesByMonth[found];
+    const data = info.months[month];
+    if (!data) {
+      return `${found}（${info.dept}）在 ${month} 暂无保单记录。`;
+    }
+    if (/FYP|保费/.test(metric)) {
+      return `${found}（${info.dept}）在 ${month}：FYP $${data.f.toLocaleString()}（${data.c} 单）` + sampleHint;
+    }
+    if (/折标|标保|业绩/.test(metric)) {
+      return `${found}（${info.dept}）在 ${month}：折标业绩 ${data.b.toLocaleString()}（${data.c} 单）` + sampleHint;
+    }
+    return `${found}（${info.dept}）在 ${month}：${data.c} 单（FYP $${data.f.toLocaleString()} / 折标 ${data.b.toLocaleString()}）` + sampleHint;
+  }
+
+  // === 新增：销售总览（不带月份） ===
+  // 例: "李雪总共几单" / "李雪总业绩"
+  const m2 = q.match(/(.+?)\s*总共|总(单|件|保单|FYP|保费|标保|折标|业绩)|总(的)?(单|件|FYP|保费|标保|折标|业绩)/);
+  if (m2) {
+    const nameRaw = q.replace(/(总共|总|总共的|总业绩|总单)/g, '').replace(/(几|多少|多|呢|吗|啊|了|呀)/g, '').trim();
+    if (nameRaw.length <= 6) {
+      const found = Object.keys(salesByMonth).find(s => s.includes(nameRaw) || nameRaw.includes(s));
+      if (found) {
+        const months = salesByMonth[found].months;
+        let totalCnt = 0, totalFyp = 0, totalBiz = 0;
+        Object.values(months).forEach(v => { totalCnt += v.c; totalFyp += v.f; totalBiz += v.b; });
+        return `${found}（${salesByMonth[found].dept}）本期总保单：\n  ${totalCnt} 单 / FYP $${totalFyp.toLocaleString()} / 折标 ${totalBiz.toLocaleString()}` + sampleHint;
+      }
+    }
+  }
+
+  // === 默认：列举能力 ===
+  return `暂未识别你的问题。以下是你能问的：\n• 哪个部门达标率最低？\n• Top 3 BD 是谁？\n• 件均 FYP / 件均标保是多少？\n• 缴费期 / 货币 / 保司 / 产品 分布？\n• 跟上月 / 同比 / 环比 比怎么样？\n• 李雪 2026-05 几单 / 折标 / FYP？\n• 李雪 总共几单 / 总业绩？\n• 哪个销售最该被激励？\n• 整体概览？\n\n💡 配置 DeepSeek Key 后可以问任何开放式问题。` + sampleNote;
+}
+
+function clearChat() {
+  $('chat-messages').innerHTML = `
+    <div class="chat-msg ai" style="align-self:flex-start;max-width:85%;background:#fff;border:1px solid #e3e8ef;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.6;color:#1a2942;">
+      对话已清空。有什么想问的？ 👋
+    </div>`;
+}
+
+// Enter 发送
+document.addEventListener('DOMContentLoaded', () => {
+  const ci = $('chat-input');
+  if (ci) ci.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+});
+// 提前绑定(脚本在 body 之后也能工作)
+window.addEventListener('load', () => {
+  const ci = $('chat-input');
+  if (ci && !ci._bound) {
+    ci._bound = true;
+    ci.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+  }
+});
+
+// ===========================================
+// === 主渲染 ===
+// ===========================================
+// === 数据预览（表格） ===
+function renderDataPreview() {
+  if (!rawRows.length) {
+    $('data-preview-card').style.display = 'none';
+    return;
+  }
+  $('data-preview-card').style.display = '';
+  // 列：投保日期 / BD规划师 / 部门 / 保司 / 产品 / 保费(USD) / 折标业绩 / 保单状态 / 缴费期间 / 货币
+  const cols2Show = [
+    { key: '_date', label: '投保日期' },
+    { key: cols.sales, label: 'BD/规划师' },
+    { key: '_salesType', label: '类型' },
+    { key: '_dept', label: '部门' },
+    { key: cols.company, label: '保司' },
+    { key: cols.product, label: '产品' },
+    { key: cols.fyp, label: 'FYP', isNum: true },
+    { key: cols.biz, label: '标保', isNum: true },
+    { key: '_term', label: '缴费期' },
+    { key: cols.status, label: '保单状态' },
+    { key: '_currency', label: '币种' },
+  ];
+  const head = cols2Show.map(c => `<th data-col="${c.key}" data-num="${c.isNum ? '1' : ''}">${escapeHtml(c.label)}</th>`).join('');
+  $('data-preview-head').innerHTML = head;
+  // 排序
+  let view = rawRows;
+  if (dataPreviewSort.col) {
+    const c = dataPreviewSort.col;
+    const isNum = cols2Show.find(x => x.key === c)?.isNum;
+    view = view.slice().sort((a, b) => {
+      const va = a[c], vb = b[c];
+      if (isNum) return dataPreviewSort.asc ? (parseFloat(va) || 0) - (parseFloat(vb) || 0) : (parseFloat(vb) || 0) - (parseFloat(va) || 0);
+      return dataPreviewSort.asc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+    });
+  }
+  const rows = view.slice(0, 200);
+  $('data-preview-summary').textContent = `共 ${rawRows.length} 条 · ${cols2Show.length} 列 · 预账 ${rows.length} 条`;
+  $('data-preview-body').innerHTML = rows.map(r => {
+    return '<tr>' + cols2Show.map(c => {
+      let v = r[c.key];
+      if (c.key === '_salesType') {
+        const cls = v === 'BD' ? 'bd' : v === '规划师' ? 'planner' : 'unknown';
+        return `<td><span class="badge ${cls}">${escapeHtml(v || '未知')}</span></td>`;
+      }
+      if (c.key === '_valid') return '';
+      if (c.key === cols.status) {
+        const cls = r._valid ? 'valid' : 'invalid';
+        return `<td><span class="badge ${cls}">${escapeHtml(v || '')}</span></td>`;
+      }
+      if (c.isNum) {
+        return `<td class="num">${fmt(parseFloat(v) || 0, 0)}</td>`;
+      }
+      return `<td>${escapeHtml(v == null ? '' : v)}</td>`;
+    }).join('') + '</tr>';
+  }).join('');
+  // 排序
+  $('data-preview-head').querySelectorAll('th').forEach(th => {
+    th.classList.remove('sort-asc', 'sort-desc');
+    if (th.getAttribute('data-col') === dataPreviewSort.col) {
+      th.classList.add(dataPreviewSort.asc ? 'sort-asc' : 'sort-desc');
+    }
+    th.addEventListener('click', () => {
+      const col = th.getAttribute('data-col');
+      if (dataPreviewSort.col === col) dataPreviewSort.asc = !dataPreviewSort.asc;
+      else { dataPreviewSort.col = col; dataPreviewSort.asc = true; }
+      renderDataPreview();
+    });
+  });
+}
+
+// 搜索
+$('data-search').addEventListener('input', () => {
+  const q = $('data-search').value.trim().toLowerCase();
+  if (!q) { renderDataPreview(); return; }
+  const head = $('data-preview-head');
+  const cols2Show = [
+    { key: '_date' }, { key: cols.sales }, { key: '_salesType' }, { key: '_dept' },
+    { key: cols.company }, { key: cols.product }, { key: cols.fyp }, { key: cols.biz },
+    { key: '_term' }, { key: cols.status }, { key: '_currency' },
+  ];
+  const filtered = rawRows.filter(r => cols2Show.some(c => String(r[c.key] || '').toLowerCase().includes(q))).slice(0, 200);
+  $('data-preview-body').innerHTML = filtered.map(r => {
+    return '<tr>' + cols2Show.map(c => {
+      let v = r[c.key];
+      if (c.key === '_salesType') {
+        const cls = v === 'BD' ? 'bd' : v === '规划师' ? 'planner' : 'unknown';
+        return `<td><span class="badge ${cls}">${escapeHtml(v || '未知')}</span></td>`;
+      }
+      if (c.key === cols.status) {
+        const cls = r._valid ? 'valid' : 'invalid';
+        return `<td><span class="badge ${cls}">${escapeHtml(v || '')}</span></td>`;
+      }
+      if (c.key === cols.fyp || c.key === cols.biz) return `<td class="num">${fmt(parseFloat(v) || 0, 0)}</td>`;
+      return `<td>${escapeHtml(v == null ? '' : v)}</td>`;
+    }).join('') + '</tr>';
+  }).join('');
+  $('data-preview-summary').textContent = `命中 ${filtered.length} 条 / 共 ${rawRows.length} 条`;
+});
+
+function renderAll() {
+  if (!rawRows.length) return;
+  renderKPI();
+  renderCapSection();
+  renderDeptTrend();
+  renderProdSection();
+  renderTeamSection();
+}
+
+// ===========================================
+// === Demo 数据(包含今年 + 去年同区间) ===
+// ===========================================
+function loadDemoData() {
+  rawRows = generateDemoRows();
+  cols = autoDetectCols(rawRows[0]);
+  rangeMode = 'year';
+  rangeAnchor = '2026-06-30';
+  compareMode = 'yoy';
+  $('compare-mode').value = 'yoy';
+  $('range-mode').value = 'year';
+  $('range-anchor').value = '2026-06-30';
+  rawRows.forEach(r => {
+    r._date = String(r['投保日期']);
+    r._month = String(r['投保日期']).slice(0,7);
+    r._dept = String(r[cols.dept] || '').trim();
+    r._salesType = getSalesType(r._dept);
+    r._term = normalizeTerm(r['缴费期间类型']);
+    r._currency = normalizeCurrency(r['保费币种']);
+    r._valid = isValidStatus(r['保单状态']);
+  });
+  $('upload-text').innerHTML = '✅ 已载入 Demo 数据（' + rawRows.length + ' 条，包含 2025 + 2026 两年同区间）';
+  $('upload-area').classList.add('loaded');
+  $('refresh-btn').disabled = false;
+  setStatus('ok', `✅ Demo 载入 · ${rawRows.length} 条 · 2025 + 2026 两年同区间`);
+  renderDataPreview();
+  renderAll();
+}
+
+function generateDemoRows() {
+  // 4 部门 × 4-6 名销售 × 今年与去年 1-6 月
+  // demo 使用老板定义的销售部门:BD = 渠道拓展一部/二部, 规划师 = 咨询顾问一部
+  const sales = [
+    { dept: '渠道拓展一部', names: ['李雪', '张子豪', '刘洋', '陈思琪', '韩冰', '吴中平'] },
+    { dept: '渠道拓展二部', names: ['陈昊', '王涛', '赵敏', '林峰', '周晓琳'] },
+    { dept: '咨询顾问一部', names: ['王敏', '孙宇', '钱蕾', '郑伟', '冯婷婷'] },
+    { dept: '高客服务部', names: ['张磊', '许婧文', '苏明远', '顾晨'] },
+  ];
+  const companies = ['AIA', 'PRU', 'AXA', 'FWD', 'Manulife'];
+  const products = ['Vitality', 'PRUlife', 'AXA盛利', 'FWD盈聚', 'Manulife卓荟', 'AIA Premier'];
+  // 现实业务里 5年 为主，2/3 年次之，10年及以上少，趸交也少
+  const terms = ['5年', '5年', '5年', '5年(1年預繳)', '5年(2年預繳)', '5年', '5年', '2年', '3年', '10年', '20年缴', '趸交'];
+  const currencies = ['USD', 'USD', 'USD', 'USD', 'HKD', 'RMB', '其他'];
+  const statuses = ['已承保', '已繳費', '未繳費', '保全退保', '已失效', '犹豫期退保'];
+  let rows = [];
+  let id = 0;
+  const months = ['01','02','03','04','05','06'];
+  // 去年 (2025) 业绩约为今年 85-95%(小幅波动)
+  // 今年 + 去年
+  [2025, 2026].forEach((year, idxY) => {
+    const isThis = year === 2026;
+    const growthScale = isThis ? 1 : 0.88;  // 今年比去年增长 ~12%
+    months.forEach((m, mIdx) => {
+      // 每部门每月 10-25 单
+      sales.forEach((g, gIdx) => {
+        g.names.forEach((salesName, sIdx) => {
+          // 每个销售每月 0-3 单(部分月份空)
+          const avgCnt = Math.max(0, Math.round((3 - gIdx * 0.5 + sIdx * 0.3) * (0.5 + (isThis ? 0.5 : 0.4))));
+          for (let k = 0; k < avgCnt; k++) {
+            const day = String(Math.floor(Math.random() * 27) + 1).padStart(2,'0');
+            const dateStr = `${year}-${m}-${day}`;
+            const company = companies[Math.floor(Math.random() * companies.length)];
+            const product = products[Math.floor(Math.random() * products.length)];
+            const term = terms[Math.floor(Math.random() * terms.length)];
+            const curr = currencies[Math.floor(Math.random() * currencies.length)];
+            // 状态权重:去年 90% 有效,今天 60% 有效(年初的还在跟进)
+            let status;
+            if (!isThis && mIdx < 3) status = statuses[Math.floor(Math.random() * 3)]; // 全部有效
+            else if (!isThis) status = statuses[Math.random() < 0.85 ? Math.floor(Math.random()*3) : Math.floor(Math.random()*3+3)];
+            else if (mIdx < 3) status = statuses[Math.random() < 0.7 ? Math.floor(Math.random()*3) : Math.floor(Math.random()*3+3)];
+            else status = Math.random() < 0.88 ? statuses[Math.floor(Math.random()*3)] : statuses[Math.floor(Math.random()*3+3)];
+
+            // FYP / 标保 / 折标率
+            const fyp = (2000 + Math.random() * 50000) * growthScale * (curr === 'USD' ? 1 : curr === 'HKD' ? 0.13 : 1);
+            const conv = 0.4 + Math.random() * 0.4; // 0.4-0.8 折标系数
+            const biz = fyp * conv;
+            id++;
+            rows.push({
+              '序号': id,
+              '投保日期': dateStr,
+              '投保月': `${year}-${m}`,
+              '保单号': 'P' + String(id).padStart(5,'0'),
+              '投保人': '客户' + (id % 1000),
+              '保司': company,
+              '产品名称': product,
+              '保费 (USD)': Math.round(fyp),
+              '折标业绩': Math.round(biz * 100) / 100,
+              '保单状态': status,
+              'BD/规划师': salesName,
+              '部门': g.dept,
+              '缴费期间类型': term,
+              '保费币种': curr,
+            });
+          }
+        });
+      });
+    });
+  });
+  // 加入一个登录,确保部门、产品、保司分布好看
+  return rows;
+}
+
+// ===========================================
+// === 模板下载 ===
+// ===========================================
+function exportDemoTemplate() {
+  const headers = ['投保日期','保单号','投保人','保司','产品名称','保费 (USD)','折标业绩','保单状态','BD/规划师','部门','缴费期间类型','保费币种'];
+  const sample = [
+    headers,
+    ['2026-03-15','P00001','张三','AIA','Vitality',28000,11200,'已承保','李雪','创新业务一部','5年','USD'],
+    ['2026-03-18','P00002','李四','PRU','PRUlife',15000,6750,'已繳費','陈昊','创新业务二部','5年(1年預繳)','USD'],
+    ['2026-04-02','P00003','王五','AXA','AXA盛利',80000,24000,'未繳費','王敏','创新业务三部','趸交','HKD'],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(sample);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '保单数据');
+  XLSX.writeFile(wb, '部门业务全景_模板.xlsx');
+}
+
+// === Demo 目标数据(写 localStorage) ===
+function ensureDemoTargets() {
+  const targets = JSON.parse(localStorage.getItem('sales_targets_v2') || '{}');
+  if (Object.keys(targets).length) return;
+  // Demo 目标调到一个合理的区间 - 无论强/弱销售都能呈现达标/未达标的混合
+  const monthly = {
+    // 一部
+    '李雪': 80000, '张子豪': 70000, '刘洋': 60000, '陈思琪': 55000, '韩冰': 50000, '吴中平': 45000,
+    // 二部
+    '陈昊': 75000, '王涛': 60000, '赵敏': 50000, '林峰': 45000, '周晓琳': 40000,
+    // 三部
+    '王敏': 70000, '孙宇': 60000, '钱蕾': 50000, '郑伟': 50000, '冯婷婷': 45000,
+    // 高客部
+    '张磊': 90000, '许婧文': 70000, '苏明远': 60000, '顾晨': 50000,
+  };
+  const dmap = {
+    '创新业务一部': '创新业务一部',
+    '创新业务二部': '创新业务二部',
+    '创新业务三部': '创新业务三部',
+    '高客服务部': '高客服务部',
+  };
+  const out = {};
+  Object.entries(monthly).forEach(([n, t]) => {
+    // 默认放创新业务一部(实际由销售列表可知)
+    const dept = Object.keys(dmap).find(d => true) || '创新业务一部';
+    out[n] = { target: t, dept: dept };
+  });
+  // 修正部门映射
+  const dName = (n) => {
+    if (['李雪','张子豪','刘洋','陈思琪','韩冰','吴中平'].includes(n)) return '渠道拓展一部';
+    if (['陈昊','王涛','赵敏','林峰','周晓琳'].includes(n)) return '渠道拓展二部';
+    if (['王敏','孙宇','钱蕾','郑伟','冯婷婷'].includes(n)) return '咨询顾问一部';
+    if (['张磊','许婧文','苏明远','顾晨'].includes(n)) return '高客服务部';
+    return '渠道拓展一部';
+  };
+  const final = {};
+  Object.entries(monthly).forEach(([n, t]) => final[n] = { target: t, dept: dName(n) });
+  localStorage.setItem('sales_targets_v2', JSON.stringify(final));
+
+  const teamT = { '渠道拓展一部': 400000, '渠道拓展二部': 280000, '咨询顾问一部': 280000, '高客服务部': 300000 };
+  localStorage.setItem('team_targets_v2', JSON.stringify(teamT));
+}
+ensureDemoTargets();
+</script>
+</body>
+</html>

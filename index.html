@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>销售激励 AI 系统 · AI 探索队</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #0a1628 0%, #1a3a5c 50%, #2c5c8a 100%);
+    min-height: 100vh;
+    color: #1a1a1a;
+    padding: 40px 20px;
+  }
+  .header {
+    max-width: 1100px;
+    margin: 0 auto 40px;
+    color: white;
+    text-align: center;
+  }
+  .header .logo {
+    font-size: 64px;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: 32px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .header .subtitle {
+    font-size: 14px;
+    opacity: 0.85;
+    margin-bottom: 4px;
+  }
+  .header .team {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 6px 18px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 20px;
+    font-size: 13px;
+    backdrop-filter: blur(10px);
+  }
+  .header .team b { color: #ffd700; }
+
+  .cards {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  @media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
+
+  .card {
+    background: white;
+    border-radius: 20px;
+    padding: 32px 28px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    text-decoration: none;
+    color: inherit;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: var(--accent);
+  }
+  .card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  }
+  .card .icon {
+    font-size: 64px;
+    margin: 16px 0 20px;
+  }
+  .card h2 {
+    font-size: 22px;
+    color: #1a3a5c;
+    margin-bottom: 12px;
+  }
+  .card .desc {
+    font-size: 14px;
+    color: #666;
+    line-height: 1.7;
+    margin-bottom: 20px;
+    min-height: 70px;
+  }
+  .card .features {
+    text-align: left;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+  }
+  .card .features li {
+    list-style: none;
+    font-size: 12px;
+    color: #555;
+    padding: 4px 0;
+  }
+  .card .features li::before {
+    content: "▸ ";
+    color: var(--accent);
+    font-weight: bold;
+  }
+  .card .enter {
+    display: inline-block;
+    padding: 10px 28px;
+    background: var(--accent);
+    color: white;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: opacity 0.2s;
+  }
+  .card:hover .enter { opacity: 0.9; }
+
+  .card1 { --accent: linear-gradient(90deg, #c9a961, #ffd700); }
+  .card2 { --accent: linear-gradient(90deg, #3a7bd5, #2c5c8a); }
+  .card3 { --accent: linear-gradient(90deg, #16a34a, #047857); }
+
+  .footer {
+    max-width: 1100px;
+    margin: 50px auto 0;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 12px;
+  }
+  .footer .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    margin: 0 4px;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">🏆</div>
+    <h1>销售激励 AI 系统</h1>
+    <p class="subtitle">让每张喜报、每条业绩、每个部门决策都快一步</p>
+    <p class="subtitle">AI 探索队 · 赛道一·流程提效</p>
+  </div>
+
+  <div class="cards">
+    <a class="card card1" href="01-喜报工坊.html">
+      <div class="icon">🎯</div>
+      <h2>喜报工坊</h2>
+      <p class="desc">填表 → AI 出文案 + 16:9 海报 → 一键下载 / 复制 / 入库画廊</p>
+      <ul class="features">
+        <li>尊贵版（黑金）& 普通版（红金）</li>
+        <li>DeepSeek 写文案，模板兜底</li>
+        <li>海报下载 PNG</li>
+      </ul>
+      <span class="enter">进入 →</span>
+    </a>
+
+    <a class="card card2" href="02-个人业绩智推.html">
+      <div class="icon">📊</div>
+      <h2>个人业绩智推</h2>
+      <p class="desc">上传 Excel → 选时间段 / 选销售 → 业绩表 + AI 简报 + 3 条建议</p>
+      <ul class="features">
+        <li>前端解析 Excel，无需后端</li>
+        <li>月度标保 / 目标 / 达成率自动算</li>
+        <li>AI 总结 + 鼓励 + 行动建议</li>
+      </ul>
+      <span class="enter">进入 →</span>
+    </a>
+
+    <a class="card card3" href="03-部门业务全景.html">
+      <div class="icon">🏢</div>
+      <h2>部门业务全景</h2>
+      <p class="desc">上传 Excel → 切时间切维度 → 产能/产品/团队三块全景 + AI 答数 + 简报</p>
+      <ul class="features">
+        <li>年/月/周 × 同比/环比</li>
+        <li>AI 问数（X 人 X 月几单）</li>
+        <li>亮点 / 风险 / 建议 报告</li>
+      </ul>
+      <span class="enter">进入 →</span>
+    </a>
+  </div>
+
+  <div class="footer">
+    <span class="badge">水滴 AI 共创挑战赛</span>
+    <p style="margin-top: 12px;">© 2026 AI 探索队</p>
+  </div>
+</body>
+</html>

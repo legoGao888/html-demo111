@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>喜报工坊 v2 · 销售激励 AI 系统</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f7fa;
+    color: #1a1a1a;
+    min-height: 100vh;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #1a3a5c 0%, #2c5c8a 100%);
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .logo { font-size: 28px; }
+  .brand h1 { font-size: 18px; font-weight: 700; }
+  .brand small { font-size: 12px; opacity: 0.8; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .back-btn, .api-key-btn {
+    background: rgba(255,255,255,0.15);
+    color: white;
+    text-decoration: none;
+    padding: 6px 16px;
+    border-radius: 16px;
+    font-size: 13px;
+    border: 1px solid rgba(255,255,255,0.3);
+    cursor: pointer;
+  }
+  .back-btn:hover, .api-key-btn:hover { background: rgba(255,255,255,0.25); }
+
+  /* Tab */
+  .tabs {
+    max-width: 1400px;
+    margin: 16px auto 0;
+    padding: 0 24px;
+    display: flex;
+    gap: 4px;
+  }
+  .tab {
+    padding: 10px 20px;
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: #666;
+  }
+  .tab.active {
+    background: #1a3a5c;
+    color: white;
+    border-color: #1a3a5c;
+  }
+
+  main { max-width: 1400px; margin: 0 auto 24px; padding: 0 24px; }
+  .panel {
+    background: white;
+    border-radius: 0 12px 12px 12px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    display: none;
+  }
+  .panel.active { display: block; }
+  .panel h2 {
+    font-size: 16px;
+    color: #1a3a5c;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #2c5c8a;
+  }
+
+  /* ============ 批量粘贴 ============ */
+  .paste-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 1000px) { .paste-area { grid-template-columns: 1fr; } }
+  .paste-input textarea {
+    width: 100%;
+    min-height: 360px;
+    padding: 14px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  .paste-input textarea:focus { outline: none; border-color: #2c5c8a; }
+  .paste-input .hint {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #888;
+    background: #fef9e7;
+    padding: 8px 12px;
+    border-radius: 4px;
+    border-left: 3px solid #f59e0b;
+  }
+  .parse-result { background: #fafbfc; border-radius: 8px; padding: 16px; min-height: 360px; }
+  .parsed-item {
+    background: white;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border-left: 4px solid #2c5c8a;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .parsed-item .num {
+    background: #1a3a5c;
+    color: white;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .parsed-item .info { flex: 1; line-height: 1.5; }
+  .parsed-item .info b { color: #1a3a5c; }
+  .parsed-item .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: #fef3c7;
+    color: #78350f;
+    font-weight: 600;
+  }
+  .parsed-item .badge.premium { background: #1a1a1a; color: #ffd700; }
+  .parsed-item .del {
+    color: #dc2626;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 8px;
+  }
+  .paste-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-primary { background: linear-gradient(135deg, #1a3a5c, #2c5c8a); color: white; }
+  .btn-gold { background: linear-gradient(135deg, #c9a961, #ffd700); color: #1a3a5c; }
+  .btn-ghost { background: white; color: #2c5c8a; border: 1px solid #2c5c8a; }
+  .btn-danger { background: white; color: #dc2626; border: 1px solid #dc2626; }
+  .btn:hover { opacity: 0.88; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ============ 喜报预览 ============ */
+  .preview-zone {
+    margin-top: 24px;
+    background: #fafbfc;
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .preview-zone h3 {
+    font-size: 14px;
+    color: #1a3a5c;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .preview-card {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .preview-card svg { width: 100%; height: auto; display: block; }
+  .preview-card .poster-wrap { background: transparent; padding: 0; line-height: 0; }
+  .preview-card .poster-wrap svg { display: block; width: 100%; height: auto; }
+  .preview-card .meta {
+    padding: 10px 12px;
+    background: #1a3a5c;
+    color: white;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .preview-card .meta .name { font-weight: 700; }
+  .preview-card .copy-mini {
+    padding: 10px 12px;
+    background: #fafbfc;
+    font-size: 11px;
+    color: #555;
+    max-height: 80px;
+    overflow: hidden;
+    border-top: 1px solid #e5e7eb;
+  }
+  .preview-card .copy-editor {
+    background: #fafbfc;
+    border-top: 1px solid #e5e7eb;
+    padding: 10px 12px;
+  }
+  .copy-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .copy-field label {
+    width: 40px;
+    font-size: 11px;
+    color: #888;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .copy-field input, .copy-field textarea {
+    flex: 1;
+    padding: 5px 8px;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .copy-field input:focus, .copy-field textarea:focus {
+    outline: none;
+    border-color: #2c5c8a;
+    background: #fff;
+  }
+  .copy-field .copy-fld {
+    background: #f0f5fa;
+    border: 1px solid #ddd;
+    color: #2c5c8a;
+    padding: 4px 6px;
+    font-size: 11px;
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .copy-field .copy-fld:hover { background: #e0eaf2; }
+  .preview-card .actions {
+    padding: 8px;
+    display: flex;
+    gap: 6px;
+    background: white;
+    border-top: 1px solid #e5e7eb;
+  }
+  .preview-card .actions button {
+    flex: 1;
+    padding: 6px;
+    font-size: 11px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    background: white;
+    cursor: pointer;
+  }
+  .preview-card .actions button:hover { background: #f0f5fa; }
+
+  /* ============ 销售库 ============ */
+  .sales-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .sales-card {
+    background: white;
+    border-radius: 10px;
+    padding: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    text-align: center;
+    border: 1px solid #e5e7eb;
+  }
+  .sales-card .avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    margin: 0 auto 10px;
+    background: #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    color: #999;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+  }
+  .sales-card .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .sales-card .name { font-size: 16px; font-weight: 700; color: #1a3a5c; }
+  .sales-card .persona { font-size: 12px; color: #666; margin: 4px 0 8px; }
+  .sales-card .stats {
+    font-size: 11px; color: #888;
+    background: #fafbfc; padding: 6px; border-radius: 4px; margin: 8px 0;
+  }
+  .sales-card .actions {
+    display: flex; gap: 4px; margin-top: 8px;
+  }
+  .sales-card .actions button {
+    flex: 1; padding: 5px; font-size: 11px; border-radius: 4px;
+    border: 1px solid #ddd; background: white; cursor: pointer;
+  }
+  .add-sales-card {
+    background: #f0f5fa;
+    border: 2px dashed #2c5c8a;
+    cursor: pointer;
+    color: #2c5c8a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    font-size: 14px;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .add-sales-card:hover { background: #e0eaf2; }
+  .add-sales-card .plus { font-size: 48px; }
+
+  /* ============ 画廊 ============ */
+  .gallery-filter {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .gallery-filter select, .gallery-filter input {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .gallery-card {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid #e5e7eb;
+  }
+  .gallery-card svg { width: 100%; height: auto; display: block; }
+  .gallery-card .meta {
+    padding: 10px 12px;
+    background: linear-gradient(135deg, #1a3a5c, #2c5c8a);
+    color: white;
+  }
+  .gallery-card .meta .name { font-weight: 700; font-size: 14px; }
+  .gallery-card .meta .sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+  .gallery-card .actions {
+    padding: 8px;
+    display: flex;
+    gap: 6px;
+    border-top: 1px solid #e5e7eb;
+  }
+  .gallery-card .actions button {
+    flex: 1; padding: 6px; font-size: 11px;
+    border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer;
+  }
+  .gallery-card .actions button:hover { background: #f0f5fa; }
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: #999;
+  }
+  .empty-state .icon { font-size: 64px; opacity: 0.3; margin-bottom: 16px; }
+  .empty-state .text { font-size: 14px; }
+
+  /* AI Tag */
+  .ai-mode-tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    margin-left: 8px;
+    font-weight: 600;
+  }
+  .ai-mode-tag.deepseek { background: #d1fae5; color: #047857; }
+  .ai-mode-tag.template { background: #fef3c7; color: #78350f; }
+
+  /* 弹窗 */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: white; border-radius: 12px; padding: 24px;
+    width: 90%; max-width: 520px;
+    max-height: 90vh; overflow: auto;
+  }
+  .modal h3 { color: #1a3a5c; margin-bottom: 12px; }
+  .modal p { font-size: 13px; color: #666; margin-bottom: 12px; line-height: 1.6; }
+  .modal label { display: block; font-size: 13px; color: #555; margin: 12px 0 4px; }
+  .modal input, .modal select, .modal textarea {
+    width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px;
+    font-size: 14px; font-family: inherit;
+  }
+  .modal textarea { min-height: 80px; resize: vertical; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 20px; }
+  .modal-actions .btn { flex: 1; }
+
+  /* Status */
+  .status-msg {
+    margin-top: 10px; font-size: 13px; min-height: 18px;
+    padding: 6px 10px; border-radius: 4px; display: none;
+  }
+  .status-msg.ok { display: block; background: #d1fae5; color: #047857; }
+  .status-msg.err { display: block; background: #fee2e2; color: #b91c1c; }
+  .status-msg.loading { display: block; background: #dbeafe; color: #1e40af; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="logo">🎯</span>
+    <div>
+      <h1>喜报工坊 v2</h1>
+      <small>批量粘贴 · 自动识别 · AI 文案 · 9:16 海报 · 销售库 + 画廊</small>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="api-key-btn" onclick="openKeyModal()">🔑 DeepSeek Key</button>
+    <a class="back-btn" href="index.html">← 返回首页</a>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('paste')">📋 批量粘贴</div>
+  <div class="tab" onclick="switchTab('sales')">👥 销售库</div>
+  <div class="tab" onclick="switchTab('gallery')">🖼️ 画廊</div>
+</div>
+
+<main>
+  <!-- Tab 1: 批量粘贴 -->
+  <div class="panel active" id="panel-paste">
+    <h2>📋 批量粘贴喜报信息</h2>
+    <div class="paste-area">
+      <div class="paste-input">
+        <textarea id="paste-text" placeholder="格式示例：
+1.BD/规划师: 李雪
+保司: AIA
+产品名称: AIA Vitality
+保费 (USD)（年缴费用）: 9800
+缴费期间类型: 5年
+是否尊贵版喜报: 否
+投保日期: 2026/06/20
+
+2.BD/规划师: 陈昊
+保司: PRU
+产品名称: PRUlife
+保费 (USD)（年缴费用）: 50000
+缴费期间类型: 10年
+是否尊贵版喜报: 是
+投保日期: 2026/06/22"></textarea>
+        <div class="hint">
+          💡 <b>支持自动识别字段</b>：BD/规划师、保司、产品名称、保费(USD)、缴费期间、是否尊贵版、投保日期<br>
+          支持 <b>序号</b>（1./2./3. 或 1、2、3）作为分隔；支持一份或多份。
+        </div>
+        <div class="paste-actions">
+          <button class="btn btn-primary" onclick="parseText()">🔍 识别</button>
+          <button class="btn btn-ghost" onclick="clearAll()">🗑️ 清空</button>
+          <button class="btn btn-gold" onclick="generateAll()" id="btn-gen-all" disabled>✨ 批量生成喜报</button>
+        </div>
+      </div>
+      <div class="parse-result" id="parse-result">
+        <div class="empty-state">
+          <div class="icon">📝</div>
+          <div class="text">左侧粘贴文本 → 点「🔍 识别」</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="status" class="status-msg"></div>
+
+    <!-- 喜报预览区 -->
+    <div class="preview-zone" id="preview-zone" style="display:none;">
+      <h3>
+        🎨 生成预览 <span id="ai-mode-tag"></span>
+        <span>
+          <button class="btn btn-ghost" onclick="downloadAll()" id="btn-dl-all" style="font-size:12px;padding:6px 12px;">⬇️ 全部下载 ZIP</button>
+          <button class="btn btn-primary" onclick="saveAllToGallery()" id="btn-save-all" style="font-size:12px;padding:6px 12px;">💾 全部入库</button>
+        </span>
+      </h3>
+      <div class="cards-grid" id="cards-grid"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: 销售库 -->
+  <div class="panel" id="panel-sales">
+    <h2>👥 销售库（人物照 + 性格标签）<span style="font-size:12px;color:#888;font-weight:normal;">—— AI 会根据这里的画像写文案</span></h2>
+    <div class="sales-grid" id="sales-grid"></div>
+  </div>
+
+  <!-- Tab 3: 画廊 -->
+  <div class="panel" id="panel-gallery">
+    <h2>🖼️ 喜报画廊</h2>
+    <div class="gallery-filter">
+      <span style="font-size:13px;color:#666;">筛选：</span>
+      <select id="g-sales" onchange="renderGallery()"><option value="">全部销售</option></select>
+      <input type="month" id="g-month" onchange="renderGallery()" />
+      <button class="btn btn-ghost" onclick="exportGallery()" style="font-size:12px;padding:6px 12px;">📤 导出 JSON</button>
+      <button class="btn btn-danger" onclick="clearGallery()" style="font-size:12px;padding:6px 12px;">🗑️ 清空画廊</button>
+    </div>
+    <div id="gallery-grid" class="gallery-grid"></div>
+  </div>
+</main>
+
+<!-- API Key 弹窗 -->
+<div class="modal-bg" id="key-modal">
+  <div class="modal">
+    <h3>🔑 配置 DeepSeek API Key</h3>
+    <p>用于调用 AI 写文案 / 报告。<b>仅保存在您浏览器本地</b>（localStorage）。<br>不填也能用，AI 会自动降级到预设模板。</p>
+    <label>DeepSeek API Key</label>
+    <input id="deepseek-key" type="password" placeholder="sk-xxxxxxxxxxxxxxxxxx" />
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeKeyModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveKey()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 销售编辑弹窗 -->
+<div class="modal-bg" id="sales-modal">
+  <div class="modal">
+    <h3 id="sales-modal-title">添加销售</h3>
+    <label>姓名 <span style="color:#dc2626;">*</span></label>
+    <input id="s-name" placeholder="例：李雪" />
+    <label>📝 销售画像（自然语言，AI 写文案的核心依据）</label>
+    <textarea id="s-style" placeholder="例：渠道拓展二部的BD leader，经常获得月度销冠的一哥。沟通风格亲切直接，喜欢用具体数据说话，适合用'再次突破''团队标杆'这类词。已有 3 年外销经验，主攻高净值客户。..." style="min-height: 140px;"></textarea>
+    <div style="font-size:11px;color:#888;margin-top:4px;line-height:1.6;">💡 写得越具体，AI 写的文案越对得上这个人。可以写：岗位、团队、性格、过往荣誉、沟通风格、客户类型、擅长产品...</div>
+    <label>头像图片（建议 1:1，最少 400×400）</label>
+    <input type="file" id="s-avatar" accept="image/*" />
+    <div id="s-avatar-preview" style="margin-top:10px;text-align:center;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeSalesModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveSales()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // === 状态 ===
+  let parsedItems = [];      // 待生成的喜报
+  let generatedItems = [];   // 已生成的喜报
+  let editingSales = null;    // 编辑中的销售
+
+  // === Tab 切换 ===
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', ['paste','sales','gallery'][i] === name);
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    if (name === 'sales') renderSalesGrid();
+    if (name === 'gallery') renderGallery();
+  }
+
+  // === Key 管理 ===
+  function openKeyModal() {
+    document.getElementById('key-modal').classList.add('show');
+    document.getElementById('deepseek-key').value = localStorage.getItem('ds_key') || '';
+  }
+  function closeKeyModal() { document.getElementById('key-modal').classList.remove('show'); }
+  function saveKey() {
+    const k = document.getElementById('deepseek-key').value.trim();
+    if (k) localStorage.setItem('ds_key', k);
+    else localStorage.removeItem('ds_key');
+    closeKeyModal();
+    setStatus('ok', k ? '✅ API Key 已保存' : '✅ 已清空（使用模板）');
+  }
+  document.getElementById('key-modal').addEventListener('click', e => {
+    if (e.target.id === 'key-modal') closeKeyModal();
+  });
+
+  function setStatus(type, msg) {
+    const el = document.getElementById('status');
+    el.className = 'status-msg ' + type;
+    el.textContent = msg;
+  }
+
+  // === 销售库 ===
+  function getSales() { return JSON.parse(localStorage.getItem('sales_db') || '{}'); }
+  function setSales(db) { localStorage.setItem('sales_db', JSON.stringify(db)); }
+
+  function renderSalesGrid() {
+    const db = getSales();
+    const grid = document.getElementById('sales-grid');
+    const names = Object.keys(db);
+    let html = '';
+    names.forEach(name => {
+      const s = db[name];
+      const count = countGalleryByName(name);
+      const personaShort = (s.style || '（未填写画像）').slice(0, 50) + ((s.style||'').length > 50 ? '...' : '');
+      html += `<div class="sales-card">
+        <div class="avatar">${s.avatar ? `<img src="${s.avatar}"/>` : name.substring(0,1)}</div>
+        <div class="name">${escapeHtml(name)}</div>
+        <div class="persona" style="font-size:11px;color:#666;line-height:1.5;min-height:32px;overflow:hidden;">${escapeHtml(personaShort)}</div>
+        <div class="stats">已获喜报 <b style="color:#1a3a5c;">${count}</b> 次</div>
+        <div class="actions">
+          <button onclick="editSales('${escapeHtml(name)}')">✏️ 编辑</button>
+          <button onclick="deleteSales('${escapeHtml(name)}')" style="color:#dc2626;border-color:#dc2626;">🗑️ 删除</button>
+        </div>
+      </div>`;
+    });
+    html += `<div class="sales-card add-sales-card" onclick="openSalesModal()">
+      <div class="plus">＋</div>
+      <div>添加销售</div>
+    </div>`;
+    grid.innerHTML = html;
+  }
+
+  function personaText(p) {
+    return { steady:'🧘 稳健细腻', aggressive:'🔥 冲劲十足', warm:'🌸 温情陪伴', data:'📊 数据理性', star:'⭐ 天生主角', rookie:'🌱 新人起步' }[p] || '未设置';
+  }
+
+  function countGalleryByName(name) {
+    const g = JSON.parse(localStorage.getItem('celebration_gallery') || '[]');
+    return g.filter(x => x.data.name === name).length;
+  }
+
+  function openSalesModal(name) {
+    editingSales = name || null;
+    document.getElementById('sales-modal-title').textContent = name ? '编辑销售' : '添加销售';
+    document.getElementById('s-name').value = name || '';
+    document.getElementById('s-name').disabled = !!name;
+    document.getElementById('s-style').value = '';
+    document.getElementById('s-avatar').value = '';
+    document.getElementById('s-avatar-preview').innerHTML = '';
+    if (name) {
+      const s = getSales()[name];
+      document.getElementById('s-style').value = s.style || '';
+      if (s.avatar) document.getElementById('s-avatar-preview').innerHTML = `<img src="${s.avatar}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;"/>`;
+    }
+    document.getElementById('sales-modal').classList.add('show');
+  }
+
+  function closeSalesModal() { document.getElementById('sales-modal').classList.remove('show'); }
+
+  document.getElementById('s-avatar').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      // 压缩到 400x400
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const size = 400;
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        // 居中裁剪
+        const min = Math.min(img.width, img.height);
+        const sx = (img.width - min) / 2;
+        const sy = (img.height - min) / 2;
+        ctx.drawImage(img, sx, sy, min, min, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        document.getElementById('s-avatar-preview').innerHTML = `<img src="${dataUrl}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;"/>`;
+        document.getElementById('s-avatar-preview').dataset.value = dataUrl;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function saveSales() {
+    const name = document.getElementById('s-name').value.trim();
+    if (!name) { alert('请填姓名'); return; }
+    const db = getSales();
+    if (!editingSales && db[name]) { alert('该销售已存在'); return; }
+    const avatar = document.getElementById('s-avatar-preview').dataset.value || (editingSales ? db[editingSales].avatar : '');
+    db[name] = {
+      style: document.getElementById('s-style').value.trim(),
+      avatar: avatar || '',
+      updated_at: new Date().toISOString(),
+    };
+    setSales(db);
+    closeSalesModal();
+    renderSalesGrid();
+  }
+
+  function editSales(name) { openSalesModal(name); }
+  function deleteSales(name) {
+    if (!confirm(`确认删除「${name}」？`)) return;
+    const db = getSales();
+    delete db[name];
+    setSales(db);
+    renderSalesGrid();
+  }
+
+  // === 文本解析 ===
+  function parseText() {
+    const text = document.getElementById('paste-text').value.trim();
+    if (!text) { setStatus('err', '❌ 请粘贴文本'); return; }
+    const items = parseBatchText(text);
+    if (!items.length) {
+      setStatus('err', '❌ 未识别到有效数据，请检查格式');
+      return;
+    }
+    parsedItems = items;
+    renderParsed();
+    document.getElementById('btn-gen-all').disabled = false;
+    setStatus('ok', `✅ 识别到 ${items.length} 条`);
+  }
+
+  function parseBatchText(text) {
+    // 用序号分隔（1./2./3. 或 1、2、3）
+    const parts = text.split(/\n?\s*(?=\d+[\.、])\s*/);
+    const items = [];
+    parts.forEach((p, idx) => {
+      if (!p.trim()) return;
+      const data = parseOneBlock(p);
+      if (data.name && data.company && data.product && data.premium) {
+        data._id = Date.now() + '_' + idx;
+        items.push(data);
+      }
+    });
+    return items;
+  }
+
+  function parseOneBlock(block) {
+    const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+    const data = {};
+    lines.forEach(line => {
+      const m = line.match(/^(.+?)[：:]\s*(.+)$/);
+      if (!m) return;
+      const key = m[1].trim();
+      const val = m[2].trim();
+      if (key.includes('BD') || key.includes('规划师') || key.includes('销售')) data.name = val;
+      else if (key.includes('保司') || key.includes('公司')) data.company = val;
+      else if (key.includes('产品')) data.product = val;
+      else if (key.includes('保费')) {
+        const num = val.replace(/[^\d.]/g, '');
+        data.premium = parseFloat(num) || 0;
+      }
+      else if (key.includes('缴费')) {
+        // 2年預繳 / 5年 / 趸交
+        const numM = val.match(/(\d+)\s*年/);
+        if (numM) data.period = numM[1] + '年';
+        else data.period = val;
+      }
+      else if (key.includes('尊贵')) {
+        data.isPremium = /是|yes|true|√/i.test(val);
+      }
+      else if (key.includes('日期') || key.includes('投保')) {
+        data.insuranceDate = val;
+      }
+    });
+    return data;
+  }
+
+  function renderParsed() {
+    const html = parsedItems.map((it, i) => `
+      <div class="parsed-item">
+        <div class="num">${i+1}</div>
+        <div class="info">
+          <b>${escapeHtml(it.name)}</b> · ${escapeHtml(it.company)} · ${escapeHtml(it.product)}<br>
+          $${(it.premium||0).toLocaleString()} × ${escapeHtml(it.period||'—')} · ${it.insuranceDate || '今日'}
+        </div>
+        <span class="badge ${it.isPremium ? 'premium' : ''}">${it.isPremium ? '⭐ 尊贵版' : '普通版'}</span>
+        <span class="del" onclick="removeParsed(${i})">✕</span>
+      </div>
+    `).join('');
+    document.getElementById('parse-result').innerHTML = html || '<div class="empty-state"><div class="icon">⚠️</div><div>未识别</div></div>';
+  }
+
+  function removeParsed(i) {
+    parsedItems.splice(i, 1);
+    renderParsed();
+    document.getElementById('btn-gen-all').disabled = !parsedItems.length;
+  }
+
+  function clearAll() {
+    parsedItems = [];
+    generatedItems = [];
+    document.getElementById('paste-text').value = '';
+    document.getElementById('parse-result').innerHTML = '<div class="empty-state"><div class="icon">📝</div><div class="text">左侧粘贴文本 → 点「🔍 识别」</div></div>';
+    document.getElementById('preview-zone').style.display = 'none';
+    document.getElementById('btn-gen-all').disabled = true;
+  }
+
+  // === 批量生成 ===
+  async function generateAll() {
+    if (!parsedItems.length) return;
+    setStatus('loading', `⏳ 正在并发生成 ${parsedItems.length} 张喜报...`);
+    document.getElementById('preview-zone').style.display = 'block';
+    document.getElementById('cards-grid').innerHTML = '';
+
+    // 并发生成（不阻塞 UI）
+    const tasks = parsedItems.map(async (it, i) => {
+      const { svg, copy, mode } = await generateOne(it);
+      return { data: it, svg, copy, mode };
+    });
+    const results = await Promise.all(tasks);
+    generatedItems = results;
+
+    // 渲染：文案合并为一个可编辑区（批量时显示一段包含全部人的合并文案）
+    const grid = document.getElementById('cards-grid');
+    const isBatch = results.length > 1;
+    const merged = isBatch ? mergeCopiesForBatch(results) : null;
+    grid.innerHTML = results.map((r, i) => {
+      const singleText = [r.copy.title, r.copy.body, r.copy.emojis].filter(Boolean).join('\n');
+      const displayCopy = isBatch ? merged : { title: r.copy.title || '', subtitle: '', body: singleText, quote: '', emojis: '' };
+      return `
+      <div class="preview-card" data-idx="${i}">
+        <div class="poster-wrap">${r.svg}</div>
+        <div class="meta">
+          <span class="name">${escapeHtml(r.data.name)}</span>
+          <span class="ai-mode-tag ${r.mode === 'DeepSeek' ? 'deepseek' : 'template'}">${r.mode === 'DeepSeek' ? '🤖 DeepSeek' : '📝 模板'}</span>
+          ${isBatch ? `<span class="ai-mode-tag" style="background:#fff7ed;color:#9a3412;">📣 合并文案</span>` : ''}
+        </div>
+        <div class="copy-editor">
+          <div class="copy-field">
+            <label>${isBatch ? '合并文案（一次性发全员用）' : '文案（点击修改）'}</label>
+            <textarea data-field="body" oninput="syncCopy(${i})" rows="6" style="line-height:1.7;font-size:14px;">${escapeHtml(displayCopy.body || '')}</textarea>
+            <button class="copy-fld" onclick="copyField(${i},'body')">📋 复制文案</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button onclick="downloadOne(${i})">⬇️ PNG</button>
+          <button onclick="regenOne(${i})" title="AI 重新生成">🔄 重生</button>
+          <button onclick="saveOne(${i})">💾 入库</button>
+        </div>
+      </div>
+    `;
+    }).join('');
+
+    document.getElementById('btn-dl-all').disabled = false;
+    document.getElementById('btn-save-all').disabled = false;
+    setStatus('ok', `✅ 已生成 ${results.length} 张`);
+  }
+
+  async function generateOne(data) {
+    // 1. AI 文案（带历史 context）
+    let copy, mode = '模板';
+    try {
+      copy = await callDeepSeekCopy(data);
+      mode = 'DeepSeek';
+    } catch (e) {
+      console.warn(e);
+      copy = templateCopy(data);
+    }
+    // 2. 海报 SVG
+    const sales = getSales()[data.name];
+    const avatar = sales && sales.avatar ? sales.avatar : null;
+    const svg = renderPoster9x16(data, avatar, sales);
+    return { svg, copy, mode };
+  }
+
+  // === DeepSeek 文案（带历史业绩 context）===
+  async function callDeepSeekCopy(data) {
+    const key = localStorage.getItem('ds_key');
+    if (!key) throw new Error('no key');
+
+    // 拉历史喜报 + 销售画像
+    const gallery = JSON.parse(localStorage.getItem('celebration_gallery') || '[]');
+    const history = gallery.filter(g => g.data.name === data.name);
+    const sales = getSales()[data.name] || {};
+
+    const historySummary = history.length
+      ? history.slice(0, 8).map(h => `${(h.data.insuranceDate||'').slice(0,10)} ${h.data.company} ${h.data.product} $${h.data.premium.toLocaleString()}`).join('\n')
+      : '（首次获喜报）';
+
+    const personaDesc = sales.style || '（未填写画像，请根据名字与销售场景通用写）';
+
+    const month = new Date().getMonth() + 1;
+    const dayProgress = Math.round(new Date().getDate() / 30 * 100);
+
+    const prompt = `你是水滴创新业务部顶级的销售激励文案策划人，10 年经验，文风能写得有温度、有气势、有金句，让销售看到就热血沸腾，让同事看到就心服口服。\n\n` +
+      `【销售画像（用户手写）】\n姓名：${data.name}\n描述：${personaDesc}\n\n` +
+      `本月已获喜报次数：${history.filter(h => (h.data.insuranceDate||'').includes(new Date().toISOString().slice(0,7))).length} 次\n` +
+      `历史喜报（共 ${history.length} 次）：\n${historySummary}\n\n` +
+      `【本次喜报数据】\n` +
+      `- 保司：${data.company}\n- 产品：${data.product}\n` +
+      `- 保费：$${data.premium.toLocaleString()} USD（年缴）\n- 缴费期：${data.period}\n` +
+      `- 投保日期：${data.insuranceDate || new Date().toLocaleDateString('zh-CN')}\n` +
+      `- 当前是 ${month} 月（${dayProgress}% 进度），季度冲刺阶段\n\n` +
+      `【写作要求】\n` +
+      `输出为**一条合并文案**（不分字段），严格 4 行以内：\n` +
+      `1. 第一行：1 句开场（8-15 字）\n` +
+      `2. 第二行：点出 ${data.name} + 保费亮点 + 性格点（30 字以内）\n` +
+      `3. 第三行：1 句金句（14 字以内）\n` +
+      `4. emoji 2-3 个\n` +
+      `风格：简洁有力、有人情味、不啰嗦、不重叠套话。\n\n` +
+      `输出严格 JSON（单一段落）：\n` +
+      `{"title":"一行开场","body":"第二行：重点内容\\n第三行：金句 😊🔥","quote":"","emojis":"🎉🔥"}`;
+    const r = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        messages: [
+          { role: 'system', content: '你是顶级销售激励文案专家，输出严格 JSON。' },
+          { role: 'user', content: prompt }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.85
+      })
+    });
+    if (!r.ok) throw new Error('API ' + r.status);
+    const j = await r.json();
+    return JSON.parse(j.choices[0].message.content);
+  }
+
+  function templateCopy(data) {
+    const month = new Date().getMonth() + 1;
+    return {
+      title: `🏆 ${data.name} 又下一城！`,
+      subtitle: `${data.company} · ${data.product} · $${data.premium.toLocaleString()} × ${data.period}`,
+      body: `${month} 月的号角已响，${data.name} 用专业与真诚再下一城！\n\n` +
+        `${data.company} · ${data.product}，保费 $${data.premium.toLocaleString()} × ${data.period} 年——\n` +
+        `这一单，是实力的回响，更是初心的兑现。\n\n` +
+        `祝贺 ${data.name}！愿这份荣光，激励每一位正在路上的同行者。`,
+      quote: `纵情向前，每一单都算数。`,
+      emojis: '🎉🥂🏆💪🔥',
+    };
+  }
+
+  // === 合并多张喜报到一段文案 ===
+  function mergeCopiesForBatch(items) {
+    // items: [{data, copy}]
+    const lines = [`✨今日喜报来啦✨`, `恭喜以下同事乘势而上，再创佳绩🎉🎉🎉\n`];
+    items.forEach((it, i) => {
+      const d = it.data, c = it.copy || {};
+      const prem = '$' + (d.premium || 0).toLocaleString() + ' × ' + (d.period || '');
+      lines.push(`${i+1}. ${d.name}：${c.title || '拿下 ' + prem + ' 大单！'}（${prem}）`);
+    });
+    lines.push(`\n全员乘势而上，再接再厉 👏👏👏`);
+    return {
+      title: lines[0],
+      subtitle: '今日喜报 · ' + items.length + ' 位同事',
+      body: lines.slice(1).join('\n'),
+      quote: '纵情向前，每一单都算数。',
+      emojis: '🎉🥂🏆💪🔥'
+    };
+  }
+
+  // === 海报 9:16（450x800，v3 高密度喜庆版）===
+  function renderPoster9x16(data, avatarUrl, sales) {
+    // === 唯一 svgId（避免批量时 id 冲突导致 url() 解析错乱）===
+    if (!data._svgId) data._svgId = (window._posterSvgIdCounter = (window._posterSvgIdCounter || 0) + 1);
+    const svgId = data._svgId;
+    const _ = (name) => `p${svgId}_${name}`;  // id 前缀 helper
+
+    const W = 450, H = 800;
+    const isPremium = data.isPremium;
+
+    // ===== 配色系统（高级商务稳重，红/黑+厚金）=====
+    let bg1, bg2, bg3, accent, accent2, gold, title, sub, num1, num2;
+    if (isPremium) {
+      // 尊贵版：纯黑金
+      bg1 = '#050505'; bg2 = '#0d0d0d'; bg3 = '#000000';
+      accent = '#c8a45c'; accent2 = '#f5d28a';
+      gold = '#e8c170';
+      title = '#f5d28a'; sub = '#c8a45c';
+      num1 = '#f5d28a'; num2 = '#fff8e1';
+    } else {
+      // 普通版：高端中国红+厚金
+      bg1 = '#7f1216'; bg2 = '#a5161b'; bg3 = '#5c0d11';
+      accent = '#d4a843'; accent2 = '#f0d479';
+      gold = '#d4a843';
+      title = '#f5e6b8'; sub = '#f0d479';
+      num1 = '#f5d28a'; num2 = '#fff8e1';
+    }
+
+    const productCode = (data.company + data.product).toUpperCase().replace(/\s/g, '').slice(0, 22);
+    const initial = data.name.substring(0, 1);
+    const avatarR = 80;
+    const avatarY = 195;
+
+    // ===== 背景祥云纹理（圆形点阵）=====
+    let cloudDots = '';
+    for (let i = 0; i < 25; i++) {
+      const cx = 30 + (i * 73) % W;
+      const cy = 30 + (i * 137) % H;
+      const r = 15 + (i % 4) * 8;
+      cloudDots += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${accent}" opacity="0.06"/>`;
+    }
+
+    // ===== 顶部装饰 =====
+    const topBanner = `
+      <rect x="0" y="0" width="${W}" height="4" fill="${accent}"/>
+      <rect x="0" y="${H-4}" width="${W}" height="4" fill="${accent}"/>`;
+
+    const xiDeco = ``;
+
+    // ===== 喜报主标题 =====
+    const mainTitle = `
+      <text x="${W/2}" y="135" text-anchor="middle"
+            font-family="'Noto Serif SC','SimSun','STSong',serif"
+            font-size="92" font-weight="900"
+            fill="url(#${_('titleGrad')})" letter-spacing="24" filter="url(#${_('bigShadow')})">喜报</text>
+      <rect x="${W/2-90}" y="152" width="180" height="2" fill="${accent2}" opacity="0.85"/>
+      <rect x="${W/2-50}" y="158" width="100" height="1" fill="${accent}" opacity="0.7"/>`;
+
+    // ===== 头像 =====
+    let avatarBlock = '';
+    if (avatarUrl) {
+      avatarBlock = `
+        <defs>
+          <clipPath id="${_('avatarClip')}">
+            <circle cx="${W/2}" cy="${avatarY + avatarR}" r="${avatarR - 4}"/>
+          </clipPath>
+        </defs>
+        <image href="${avatarUrl}" x="${W/2 - avatarR + 4}" y="${avatarY + 4}" width="${(avatarR - 4) * 2}" height="${(avatarR - 4) * 2}"
+              preserveAspectRatio="xMidYMid slice" clip-path="url(#${_('avatarClip')})"/>`;
+    } else {
+      avatarBlock = `
+        <circle cx="${W/2}" cy="${avatarY + avatarR}" r="${avatarR - 4}" fill="${isPremium ? '#1a0a2e' : '#7f1d1d'}"/>` +
+        `<text x="${W/2}" y="${avatarY + avatarR + 22}" text-anchor="middle" font-family="serif" font-size="64" font-weight="900" fill="${accent}">${escapeXml(initial)}</text>`;
+    }
+    // 头像光环（三层）
+    const avatarRing = `
+      <circle cx="${W/2}" cy="${avatarY + avatarR}" r="${avatarR + 14}" fill="none" stroke="${accent}" stroke-width="2" opacity="0.5" stroke-dasharray="6,4"/>
+      <circle cx="${W/2}" cy="${avatarY + avatarR}" r="${avatarR + 8}" fill="none" stroke="${accent2}" stroke-width="3" opacity="0.85"/>
+      <circle cx="${W/2}" cy="${avatarY + avatarR}" r="${avatarR + 3}" fill="none" stroke="${accent}" stroke-width="1" opacity="0.6"/>
+      <g fill="${accent}" opacity="0.9">
+        <path d="M ${W/2 - avatarR - 14} ${avatarY + avatarR - avatarR} L ${W/2 - avatarR - 6} ${avatarY + avatarR - avatarR - 8} L ${W/2 - avatarR - 6} ${avatarY + avatarR - avatarR + 8} Z"/>
+        <path d="M ${W/2 + avatarR + 14} ${avatarY + avatarR - avatarR} L ${W/2 + avatarR + 6} ${avatarY + avatarR - avatarR - 8} L ${W/2 + avatarR + 6} ${avatarY + avatarR - avatarR + 8} Z"/>
+        <path d="M ${W/2 - avatarR - 14} ${avatarY + avatarR + avatarR} L ${W/2 - avatarR - 6} ${avatarY + avatarR + avatarR - 8} L ${W/2 - avatarR - 6} ${avatarY + avatarR + avatarR + 8} Z"/>
+        <path d="M ${W/2 + avatarR + 14} ${avatarY + avatarR + avatarR} L ${W/2 + avatarR + 6} ${avatarY + avatarR + avatarR - 8} L ${W/2 + avatarR + 6} ${avatarY + avatarR + avatarR + 8} Z"/>
+      </g>`;
+
+    // ===== 恭喜 XXX =====
+    const congrats = `
+      <text x="${W/2}" y="405" text-anchor="middle"
+            font-family="serif" font-size="26" font-weight="600" fill="${sub}" letter-spacing="6">恭 喜</text>
+      <text x="${W/2}" y="455" text-anchor="middle"
+            font-family="serif" font-size="48" font-weight="900" fill="url(#${_('nameGrad')})" filter="url(#${_('bigShadow')})" letter-spacing="4">${escapeXml(data.name)}</text>
+      <line x1="${W/2 - 60}" y1="470" x2="${W/2 + 60}" y2="470" stroke="${accent}" stroke-width="2" opacity="0.7"/>`;
+
+    // ===== 喜获业务大单 + 保司产品 =====
+    const winBlock = `
+      <text x="${W/2}" y="502" text-anchor="middle"
+            font-family="'Noto Serif SC','SimSun',serif" font-size="22" font-weight="700" fill="${accent2}" letter-spacing="6">喜获业务大单</text>
+      <rect x="50" y="524" width="${W-100}" height="42" rx="21" fill="${isPremium ? '#0a0a0a' : '#3a0608'}" stroke="${accent}" stroke-width="1.5" opacity="0.95"/>
+      <text x="${W/2}" y="552" text-anchor="middle"
+            font-family="sans-serif" font-size="17" font-weight="700" fill="${accent2}" letter-spacing="2">
+        ${escapeXml(data.company)} · ${escapeXml(data.product)}
+      </text>`;
+
+    // ===== 保费大数字（按数字位数自适应字号，避免超出画布）=====
+    // 纯金额字符串：$ + 数字 + 逗号 → 记作 “5位数 = 7字符”（$50,000）
+    const premiumStr = `$${(data.premium||0).toLocaleString()}`;
+    const periodStr = String(data.period||'').replace('年','');
+    const numDigits = String(data.premium||0).length;  // 纯数字位数
+    let numSize = 72;
+    if (numDigits >= 8) numSize = 38;        // 8 位以上 ($12,345,678)
+    else if (numDigits >= 7) numSize = 44;   // 7 位 ($1,234,567)
+    else if (numDigits >= 6) numSize = 50;   // 6 位 ($123,456)
+    else if (numDigits >= 5) numSize = 60;   // 5 位 ($12,345)
+    // 4 位及以下保持 72
+    // 子字号按比例缩
+    const xSize = Math.max(18, Math.round(numSize * 0.62));
+    const periodSize = Math.max(16, Math.round(numSize * 0.56));
+    const unitSize = Math.max(12, Math.round(numSize * 0.36));
+    // y 位置随字号微调
+    const numY = 680 + Math.max(0, 72 - numSize) * 0.5;
+
+    const premiumBlock = `
+      <text x="${W/2}" y="${numY}" text-anchor="middle"
+            font-family="'Noto Serif SC','SimSun',serif"
+            font-size="${numSize}" font-weight="900" font-style="italic"
+            fill="url(#${_('numGrad')})" filter="url(#${_('numShadow')})" letter-spacing="0">
+        ${premiumStr}
+        <tspan font-style="normal" font-size="${xSize}" font-weight="800" dx="14" fill="${accent2}">×</tspan>
+        <tspan font-style="normal" font-size="${periodSize}" font-weight="800" dx="10" fill="${accent2}">${escapeXml(periodStr)}</tspan>
+        <tspan font-style="normal" font-size="${unitSize}" font-weight="700" dx="6" fill="${accent2}">年缴费</tspan>
+      </text>
+      <rect x="${W/2-110}" y="${numY+20}" width="220" height="2" fill="${accent2}" opacity="0.7"/>
+      <rect x="${W/2-60}" y="${numY+26}" width="120" height="1" fill="${accent}" opacity="0.5"/>`;
+
+    // ===== 底部信息带 =====
+    const footer = `
+      <rect x="0" y="${H-30}" width="${W}" height="1" fill="${accent}" opacity="0.6"/>
+      <text x="${W/2}" y="${H-10}" text-anchor="middle"
+            font-family="sans-serif" font-size="13" font-weight="600" fill="${accent2}" letter-spacing="3" opacity="0.95">
+        ${escapeXml(data.insuranceDate || new Date().toLocaleDateString('zh-CN'))}
+      </text>`;
+
+    // ===== 整体 SVG =====
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" id="${_('poster-svg')}">
+      <defs>
+        <linearGradient id="${_('bgGrad')}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${bg2}"/>
+          <stop offset="40%" stop-color="${bg1}"/>
+          <stop offset="100%" stop-color="${bg3}"/>
+        </linearGradient>
+        <radialGradient id="${_('centerGlow')}" cx="0.5" cy="0.4">
+          <stop offset="0%" stop-color="rgba(255,215,0,0.25)"/>
+          <stop offset="60%" stop-color="rgba(255,215,0,0.05)"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+        </radialGradient>
+        <linearGradient id="${_('titleGrad')}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${accent2}"/>
+          <stop offset="50%" stop-color="${accent}"/>
+          <stop offset="100%" stop-color="${accent2}"/>
+        </linearGradient>
+        <linearGradient id="${_('nameGrad')}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${accent2}"/>
+          <stop offset="100%" stop-color="${accent}"/>
+        </linearGradient>
+        <linearGradient id="${_('numGrad')}" x1="0" y1="0" x2="1" y2="0.3">
+          <stop offset="0%" stop-color="${num1}"/>
+          <stop offset="50%" stop-color="${accent2}"/>
+          <stop offset="100%" stop-color="${num2}"/>
+        </linearGradient>
+        <filter id="${_('bigShadow')}" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.6"/>
+        </filter>
+        <filter id="${_('numShadow')}" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="2" dy="4" stdDeviation="6" flood-color="#000" flood-opacity="0.7"/>
+        </filter>
+        <filter id="${_('softGlow')}" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2"/>
+        </filter>
+      </defs>
+
+      <rect width="${W}" height="${H}" fill="url(#${_('bgGrad')})"/>
+      <rect width="${W}" height="${H}" fill="url(#${_('centerGlow')})"/>
+      ${cloudDots}
+
+      ${topBanner}
+      ${xiDeco}
+      ${mainTitle}
+      ${avatarBlock}
+      ${avatarRing}
+      ${congrats}
+      ${winBlock}
+      ${premiumBlock}
+      ${footer}
+
+      <g fill="${accent2}" opacity="0.45">
+        <circle cx="36" cy="280" r="2"/>
+        <circle cx="${W-36}" cy="300" r="2.5"/>
+        <circle cx="40" cy="540" r="1.5"/>
+        <circle cx="${W-40}" cy="560" r="2"/>
+        <circle cx="60" cy="640" r="1.5"/>
+        <circle cx="${W-60}" cy="660" r="2"/>
+      </g>
+    </svg>`;
+  }
+  async function downloadOne(i) {
+
+    const card = document.querySelectorAll('#cards-grid .preview-card')[i];
+    if (!card) return;
+    try {
+      const canvas = await html2canvas(card.querySelector('svg').parentElement, { backgroundColor: null, scale: 2 });
+      canvas.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `喜报_${generatedItems[i].data.name}_${Date.now()}.png`;
+        a.click();
+      });
+    } catch (e) { alert('下载失败：' + e.message); }
+  }
+
+  async function downloadAll() {
+    alert('逐张下载请点每张卡的「⬇️ PNG」按钮。\nZIP 打包请用「💾 全部入库」后从画廊导出 JSON。');
+  }
+
+  async function copyOne(i) {
+    // 兼容：保留旧接口，内部统一从 body 字段读
+    const card = document.querySelectorAll('#cards-grid .preview-card')[i];
+    if (!card) return;
+    const c = readCardCopy(card);
+    try { await navigator.clipboard.writeText(c.body || ''); alert('✅ 已复制文案到剪贴板'); }
+    catch (e) { alert('复制失败'); }
+  }
+
+  function saveOne(i) {
+    const card = document.querySelectorAll('#cards-grid .preview-card')[i];
+    const c = readCardCopy(card);
+    generatedItems[i].copy = c; // 同步
+    const g = JSON.parse(localStorage.getItem('celebration_gallery') || '[]');
+    g.unshift({ id: Date.now(), data: generatedItems[i].data, copy: c, svg: generatedItems[i].svg, created_at: new Date().toISOString() });
+    localStorage.setItem('celebration_gallery', JSON.stringify(g.slice(0, 200)));
+    alert('✅ 已入库画廊（文案以你修改后的为准）');
+  }
+
+  // 从卡片 DOM 读取用户修改后的文案（合并字段为 body）
+  function readCardCopy(card) {
+    const body = (card.querySelector('[data-field="body"]') || {}).value || '';
+    return { title: '', subtitle: '', body, quote: '', emojis: '' };
+  }
+
+  // 同步文案到 generatedItems（不影响海报，只更新数据）
+  function syncCopy(i) {
+    const card = document.querySelectorAll('#cards-grid .preview-card')[i];
+    if (!card) return;
+    generatedItems[i].copy = readCardCopy(card);
+  }
+
+  // 复制单字段
+  async function copyField(i, field) {
+    const card = document.querySelectorAll('#cards-grid .preview-card')[i];
+    const val = card.querySelector(`[data-field="${field}"]`).value;
+    try { await navigator.clipboard.writeText(val); flashCopyBtn(card, field); }
+    catch (e) { alert('复制失败'); }
+  }
+  function flashCopyBtn(card, field) {
+    const btn = card.querySelector(`[data-field="${field}"]`).parentElement.querySelector('.copy-fld');
+    if (!btn) return;
+    const orig = btn.textContent;
+    btn.textContent = '✅';
+    setTimeout(() => btn.textContent = orig, 800);
+  }
+
+  // AI 重新生成单条
+  async function regenOne(i) {
+    const it = parsedItems[i];
+    if (!it) return;
+    const btn = document.querySelectorAll('#cards-grid .preview-card')[i].querySelector('button[onclick*="regenOne"]');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+    const { svg, copy, mode } = await generateOne(it);
+    generatedItems[i] = { data: it, svg, copy, mode };
+    // 只更新这一张卡
+    const card = document.querySelectorAll('#cards-grid .preview-card')[i];
+    card.querySelector('.poster-wrap').innerHTML = svg;
+    card.querySelector('.meta').innerHTML = `<span class="name">${escapeHtml(it.name)}</span><span class="ai-mode-tag ${mode === 'DeepSeek' ? 'deepseek' : 'template'}">${mode === 'DeepSeek' ? '🤖 DeepSeek' : '📝 模板'}</span>`;
+    card.querySelector('[data-field="title"]').value = copy.title || '';
+    card.querySelector('[data-field="subtitle"]').value = copy.subtitle || '';
+    card.querySelector('[data-field="body"]').value = copy.body || '';
+    card.querySelector('[data-field="quote"]').value = copy.quote || '';
+    card.querySelector('[data-field="emojis"]').value = copy.emojis || '';
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 重生'; }
+  }
+
+  function saveAllToGallery() {
+    if (!generatedItems.length) return;
+    // 先从 DOM 读最新文案
+    document.querySelectorAll('#cards-grid .preview-card').forEach((card, i) => {
+      if (generatedItems[i]) generatedItems[i].copy = readCardCopy(card);
+    });
+    const g = JSON.parse(localStorage.getItem('celebration_gallery') || '[]');
+    generatedItems.forEach(it => {
+      g.unshift({ id: Date.now() + Math.random(), data: it.data, copy: it.copy, svg: it.svg, created_at: new Date().toISOString() });
+    });
+    localStorage.setItem('celebration_gallery', JSON.stringify(g.slice(0, 200)));
+    setStatus('ok', `✅ 全部入库（${generatedItems.length} 张，画廊共 ${Math.min(g.length, 200)} 张）`);
+  }
+
+  // === 画廊 ===
+  function renderGallery() {
+    const g = JSON.parse(localStorage.getItem('celebration_gallery') || '[]');
+    const fSales = document.getElementById('g-sales').value;
+    const fMonth = document.getElementById('g-month').value;
+
+    // 更新销售下拉
+    const salesSel = document.getElementById('g-sales');
+    const allSales = [...new Set(g.map(x => x.data.name))].sort();
+    salesSel.innerHTML = '<option value="">全部销售</option>' + allSales.map(s => `<option ${s===fSales?'selected':''}>${escapeHtml(s)}</option>`).join('');
+
+    let filtered = g;
+    if (fSales) filtered = filtered.filter(x => x.data.name === fSales);
+    if (fMonth) filtered = filtered.filter(x => (x.data.insuranceDate || x.created_at).slice(0,7).replace('/','-') === fMonth);
+
+    const grid = document.getElementById('gallery-grid');
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="icon">🖼️</div><div class="text">画廊是空的</div><div style="font-size:12px;color:#aaa;margin-top:8px;">到「批量粘贴」生成喜报 → 点「💾 入库」</div></div>';
+      return;
+    }
+    grid.innerHTML = filtered.map((it, i) => `
+      <div class="gallery-card">
+        ${it.svg}
+        <div class="meta">
+          <div class="name">${escapeHtml(it.data.name)}</div>
+          <div class="sub">${escapeHtml(it.data.company)} · $${it.data.premium.toLocaleString()} × ${escapeHtml(it.data.period||'')}</div>
+        </div>
+        <div class="actions">
+          <button onclick="downloadGalleryOne(${g.indexOf(it)})">⬇️ PNG</button>
+          <button onclick="copyGalleryOne(${g.indexOf(it)})">📋 文案</button>
+          <button onclick="deleteGalleryOne(${g.indexOf(it)})" style="color:#dc2626;border-color:#dc2626;">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function downloadGalleryOne(i) {
+    const g = JSON.parse(localStorage.getItem('celebration_gallery') || '[]');
+    const it = g[i]; if (!it) return;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;top:-9999px;left:0;width:450px;background:white;';
+    wrap.innerHTML = it.svg;
+    document.body.appendChild(wrap);
+    try {
+      const canvas = await html2canvas(wrap, { backgroundColor: null, scale: 2 });
+      canvas.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `喜报_${it.data.name}_${it.id}.png`;
+        a.click();
+      });
+    } finally { document.body.removeChild(wrap); }
+  }
+
+  async function copyGalleryOne(i) {
+    const g = JSON.parse(localStorage.getItem('celebration_gallery') || '[]');
+    const it = g[i]; if (!it || !it.copy) return;
+    const c = it.copy;
+    const text = `${c.title}\n${c.subtitle}\n\n${c.body}\n\n${c.quote} ${c.emojis || ''}`;
+    try { await navigator.clipboard.writeText(text); alert('✅ 已复制'); }
+    catch (e) { alert('复制失败'); }
+  }
+
+  function deleteGalleryOne(i) {
+    if (!confirm('删除这条喜报？')) return;
+    const g = JSON.parse(localStorage.getItem('celebration_gallery') || '[]');
+    g.splice(i, 1);
+    localStorage.setItem('celebration_gallery', JSON.stringify(g));
+    renderGallery();
+  }
+
+  function exportGallery() {
+    const g = JSON.parse(localStorage.getItem('celebration_gallery') || '[]');
+    const blob = new Blob([JSON.stringify(g, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `喜报画廊_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+
+  function clearGallery() {
+    if (!confirm('确认清空整个画廊？此操作不可恢复！')) return;
+    localStorage.removeItem('celebration_gallery');
+    renderGallery();
+  }
+
+  // === 工具 ===
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function escapeXml(s) { return escapeHtml(s); }
+</script>
+</body>
+</html>

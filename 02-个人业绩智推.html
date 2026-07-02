@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人业绩智推 · 销售激励 AI 系统</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f7fa;
+    color: #1a1a1a;
+    min-height: 100vh;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #1a3a5c 0%, #2c5c8a 100%);
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .logo { font-size: 28px; }
+  .brand h1 { font-size: 18px; font-weight: 700; }
+  .brand small { font-size: 12px; opacity: 0.8; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .back-btn {
+    background: rgba(255,255,255,0.15);
+    color: white;
+    text-decoration: none;
+    padding: 6px 16px;
+    border-radius: 16px;
+    font-size: 13px;
+  }
+  .api-key-btn {
+    background: rgba(255,255,255,0.15);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 5px 14px;
+    border-radius: 14px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  main { max-width: 1400px; margin: 24px auto; padding: 0 24px; }
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 16px;
+    color: #1a3a5c;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #2c5c8a;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid #e5e7eb;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #666;
+    border-radius: 8px 8px 0 0;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .tab:hover { background: #f0f5fa; color: #1a3a5c; }
+  .tab.active {
+    background: linear-gradient(135deg, #1a3a5c, #2c5c8a);
+    color: white;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* 数据表（原始数据查看） */
+  .data-table-wrap {
+    overflow: auto;
+    max-height: 600px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+  }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .data-table th, .data-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #f0f0f0;
+    border-right: 1px solid #f0f0f0;
+    text-align: left;
+  }
+  .data-table thead th {
+    background: #f0f5fa;
+    color: #1a3a5c;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .data-table thead th .col-key {
+    font-size: 10px;
+    color: #999;
+    font-weight: 400;
+    display: block;
+  }
+  .data-table tbody tr:hover { background: #fafbfc; }
+  .data-table tbody tr.row-invalid { background: #fef2f2; }
+  .data-table tbody tr.row-invalid td { color: #b91c1c; }
+  .data-table .status-pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .data-table .status-pill.valid { background: #d1fae5; color: #047857; }
+  .data-table .status-pill.invalid { background: #fee2e2; color: #b91c1c; }
+
+  .data-toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .data-toolbar input, .data-toolbar select {
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .data-toolbar input.search { width: 220px; }
+  .data-toolbar .badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .data-toolbar .badge.ok { background: #d1fae5; color: #047857; }
+  .data-toolbar .badge.warn { background: #fef3c7; color: #78350f; }
+
+  /* 分组业绩表（按部门） */
+  .dept-group {
+    margin-bottom: 24px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .dept-group-header {
+    background: linear-gradient(135deg, #1a3a5c, #2c5c8a);
+    color: white;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dept-group-header .name {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .dept-group-header .summary {
+    font-size: 13px;
+    opacity: 0.9;
+  }
+  .dept-group-header .rank {
+    background: rgba(255,255,255,0.2);
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .dept-group table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .dept-group th, .dept-group td {
+    padding: 10px 14px;
+    text-align: right;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .dept-group th:first-child, .dept-group td:first-child { text-align: left; }
+  .dept-group thead th {
+    background: #f0f5fa;
+    color: #1a3a5c;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .dept-group tfoot td {
+    background: #1a3a5c;
+    color: white;
+    font-weight: 700;
+  }
+  .dept-group .rank-medal {
+    display: inline-block;
+    width: 22px; height: 22px;
+    line-height: 22px;
+    text-align: center;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    color: white;
+    margin-right: 6px;
+  }
+  .rank-medal.gold { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+  .rank-medal.silver { background: linear-gradient(135deg, #6b7280, #9ca3af); }
+  .rank-medal.bronze { background: linear-gradient(135deg, #a16207, #d97706); }
+  .rank-medal.gray { background: #9ca3af; }
+
+  /* 顶部控制区 */
+  .ctrl-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 12px;
+    align-items: end;
+  }
+  @media (max-width: 900px) { .ctrl-row { grid-template-columns: 1fr; } }
+  .ctrl-row label {
+    display: block;
+    font-size: 12px;
+    color: #555;
+    font-weight: 500;
+  }
+  .ctrl-row input, .ctrl-row select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-top: 4px;
+    font-family: inherit;
+  }
+  .ctrl-row .upload {
+    border: 2px dashed #2c5c8a;
+    padding: 12px;
+    text-align: center;
+    background: #f0f5fa;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #1a3a5c;
+  }
+  .ctrl-row .upload:hover { background: #e0eaf2; }
+  .ctrl-row .upload.loaded { background: #d1fae5; border-color: #16a34a; color: #047857; }
+  .ctrl-row .upload input { display: none; }
+
+  /* 销售月度目标设置 */
+  .target-section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px dashed #ddd;
+  }
+  .target-section h3 {
+    font-size: 13px; color: #555; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .target-section h3 .toggle {
+    font-size: 11px; color: #2c5c8a; cursor: pointer; text-decoration: underline;
+  }
+  .target-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+  }
+  .target-list .row {
+    display: flex; align-items: center; gap: 8px;
+    background: #fafbfc; padding: 6px 10px; border-radius: 6px;
+    font-size: 13px;
+  }
+  .target-list .row .name { flex: 1; color: #333; }
+  .target-list .row input { width: 100px; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+
+  /* 业绩表 */
+  .perf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .perf-table th, .perf-table td {
+    padding: 10px 14px;
+    text-align: right;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .perf-table th:first-child, .perf-table td:first-child { text-align: left; }
+  .perf-table thead {
+    background: #f0f5fa;
+    color: #1a3a5c;
+    font-weight: 600;
+  }
+  .perf-table tbody tr:hover { background: #fafbfc; }
+  .perf-table tfoot {
+    background: linear-gradient(135deg, #1a3a5c, #2c5c8a);
+    color: white;
+    font-weight: 700;
+  }
+  .perf-table tfoot td { padding: 14px; }
+  .progress-bar {
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 4px;
+    width: 100%;
+    min-width: 80px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s;
+  }
+  .progress-fill.low { background: linear-gradient(90deg, #dc2626, #f87171); }
+  .progress-fill.mid { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .progress-fill.high { background: linear-gradient(90deg, #16a34a, #4ade80); }
+
+  /* 等级标签 S/A/B/C/D */
+  .grade-tag {
+    display: inline-block;
+    min-width: 32px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    text-align: center;
+    color: white;
+    letter-spacing: 1px;
+  }
+  .grade-tag.D { background: linear-gradient(135deg, #b91c1c, #ef4444); box-shadow: 0 1px 4px rgba(220,38,38,0.4); }
+  .grade-tag.C { background: linear-gradient(135deg, #d97706, #f59e0b); box-shadow: 0 1px 4px rgba(217,119,6,0.4); }
+  .grade-tag.B { background: linear-gradient(135deg, #2563eb, #3b82f6); box-shadow: 0 1px 4px rgba(37,99,235,0.4); }
+  .grade-tag.A { background: linear-gradient(135deg, #7c3aed, #a855f7); box-shadow: 0 1px 4px rgba(124,58,237,0.4); }
+  .grade-tag.S { background: linear-gradient(135deg, #ca8a04, #facc15); color: #422006; box-shadow: 0 1px 4px rgba(202,138,4,0.5); }
+  .grade-tag.none { background: #e5e7eb; color: #999; }
+
+  /* 个人月度明细表（嵌套） */
+  .month-detail {
+    margin: 6px 0 14px 40px;
+    border-left: 3px solid #e5e7eb;
+    padding: 6px 0 6px 12px;
+    background: #fafbfc;
+    border-radius: 0 6px 6px 0;
+  }
+  .month-detail-toggle {
+    font-size: 12px;
+    color: #2c5c8a;
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 0;
+  }
+  .month-detail-toggle:hover { text-decoration: underline; }
+  .month-detail-table {
+    width: calc(100% - 16px);
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  .month-detail-table th, .month-detail-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid #eee;
+    text-align: right;
+  }
+  .month-detail-table th:first-child, .month-detail-table td:first-child { text-align: left; }
+  .month-detail-table thead th {
+    background: #f0f5fa;
+    color: #555;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .month-detail-table tfoot td {
+    background: #e8eef5;
+    font-weight: 700;
+    color: #1a3a5c;
+  }
+
+  /* 部门主表：排名 列 变窄，姓名 列 宽松 */
+  .dept-group table th:nth-child(1), .dept-group table td:nth-child(1) { width: 48px; padding-left: 6px; padding-right: 4px; }
+  .dept-group table th:nth-child(2), .dept-group table td:nth-child(2) { padding-left: 10px; padding-right: 12px; min-width: 90px; }
+  .dept-group table th:last-child, .dept-group table td:last-child { min-width: 110px; text-align: center; }
+  .dept-group table tfoot tr:first-child td { padding: 12px 10px; }
+  /* 排名荈牌 紧凑 */
+  .dept-group .rank-medal { margin-right: 0; margin-left: 2px; }
+  .dept-group table td:nth-child(2) strong { letter-spacing: 0.5px; }
+
+
+
+  /* 部门组新布局 */
+  .dept-group table th, .dept-group table td { padding: 9px 10px; }
+  .dept-group table th { white-space: nowrap; }
+
+  /* 行 hover 更明显 */
+  .dept-group tbody tr:hover { background: #f0f5fa; }
+
+  /* 业绩分析控件 - 头部 */
+  .perf-controls {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 12px;
+    align-items: end;
+  }
+  @media (max-width: 900px) { .perf-controls { grid-template-columns: 1fr; } }
+  .status-tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .status-tag.good { background: #d1fae5; color: #047857; }
+  .status-tag.warn { background: #fef3c7; color: #78350f; }
+  .status-tag.bad { background: #fee2e2; color: #b91c1c; }
+
+  /* AI 简报 */
+  .ai-briefing { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-radius: 8px; padding: 20px; }
+  .ai-briefing .placeholder {
+    text-align: center; color: #999; padding: 30px 0; font-size: 13px;
+  }
+  .ai-briefing .mode-tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    margin-left: 8px;
+    font-weight: 600;
+  }
+  .ai-briefing .mode-tag.deepseek { background: #d1fae5; color: #047857; }
+  .ai-briefing .mode-tag.template { background: #fef3c7; color: #78350f; }
+  .ai-briefing h3 { font-size: 18px; color: #1a3a5c; margin-bottom: 8px; }
+  .ai-briefing .summary {
+    font-size: 14px; line-height: 1.7; color: #333; white-space: pre-wrap;
+    margin-bottom: 14px;
+  }
+  .ai-briefing .encourage {
+    background: #fff; border-left: 4px solid #3a7bd5;
+    padding: 12px 16px; margin: 14px 0; border-radius: 4px;
+    font-size: 14px; color: #1a3a5c; font-style: italic;
+  }
+  .ai-briefing .tips-title {
+    font-size: 13px; font-weight: 600; color: #1a3a5c; margin: 14px 0 8px;
+  }
+  .ai-briefing .tips {
+    list-style: none; padding: 0;
+  }
+  .ai-briefing .tips li {
+    background: #fff; padding: 10px 14px; margin: 6px 0;
+    border-radius: 6px; font-size: 13px; color: #444;
+    border-left: 3px solid #16a34a;
+  }
+  .ai-briefing .tips li::before {
+    content: "💡 "; margin-right: 4px;
+  }
+
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: #999; font-size: 14px;
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+  .status-msg {
+    margin-top: 10px;
+    font-size: 13px;
+    min-height: 18px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    display: none;
+  }
+  .status-msg.ok { display: block; background: #d1fae5; color: #047857; }
+  .status-msg.err { display: block; background: #fee2e2; color: #b91c1c; }
+  .status-msg.loading { display: block; background: #dbeafe; color: #1e40af; }
+
+  /* API Key 弹窗 */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    width: 90%;
+    max-width: 480px;
+  }
+  .modal h3 { color: #1a3a5c; margin-bottom: 12px; }
+  .modal p { font-size: 13px; color: #666; margin-bottom: 16px; line-height: 1.6; }
+  .modal input { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; margin-top: 4px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-actions .btn { flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
+  .modal-actions .btn-primary { background: #2c5c8a; color: white; }
+  .modal-actions .btn-ghost { background: white; color: #2c5c8a; border: 1px solid #2c5c8a; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="logo">📊</span>
+    <div>
+      <h1>个人业绩智推</h1>
+      <small>上传 Excel → 选销售 → 出业绩表 + AI 简报 + 3 条建议</small>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="api-key-btn" onclick="openKeyModal()">🔑 DeepSeek Key</button>
+    <a class="back-btn" href="index.html">← 返回首页</a>
+  </div>
+</div>
+
+<main>
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-tab="perf" onclick="switchTab('perf')">📊 业绩分析</div>
+    <div class="tab" data-tab="data" onclick="switchTab('data')">🗂️ 数据 <span id="tab-data-count" style="opacity:0.7;font-size:12px;"></span></div>
+    <div class="tab" data-tab="target" onclick="switchTab('target')">🎯 目标管理</div>
+  </div>
+
+  <!-- Tab: 业绩分析 -->
+  <div class="tab-content active" id="tab-perf">
+    <div class="card">
+      <h2>📁 数据 + 时间区间</h2>
+      <div class="ctrl-row">
+        <div>
+          <label>📥 上传 Excel / CSV
+            <div class="upload" id="upload-area">
+              <input type="file" id="file-input" accept=".xlsx,.xls,.csv" />
+              <span id="upload-text">点击或拖拽上传（需含列：投保日期、BD/规划师、保单状态、折标业绩、部门）</span>
+            </div>
+          </label>
+        </div>
+        <div>
+          <label>📅 起始投保日期
+            <input type="date" id="f-start" value="2026-02-01" />
+          </label>
+        </div>
+        <div>
+          <label>📅 结束投保日期
+            <input type="date" id="f-end" value="2026-04-30" />
+          </label>
+        </div>
+        <div>
+          <button onclick="analyze()" style="width:100%;padding:10px;background:linear-gradient(135deg,#1a3a5c,#2c5c8a);color:white;border:none;border-radius:6px;font-weight:600;cursor:pointer;font-size:14px;">🚀 分析</button>
+        </div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <span class="toggle" onclick="loadDemoData()" style="font-size:13px;color:#2c5c8a;cursor:pointer;text-decoration:underline;">📋 加载示例数据</span>
+        <button onclick="clearAllData()" style="font-size:13px;color:#dc2626;background:white;border:1px solid #fca5a5;padding:3px 12px;border-radius:4px;cursor:pointer;">🗑️ 清空全部数据 & 目标</button>
+      </div>
+      <div id="status" class="status-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>📈 业绩总览 <span id="perf-title"></span></h2>
+      <div id="perf-area">
+        <div class="empty-state">
+          <div class="icon">📊</div>
+          <div>上传 Excel + 选起始 / 结束日期 + 点「🚀 分析」</div>
+          <div style="margin-top:8px;font-size:12px;">没有数据？点上方「📋 加载示例数据」一键体验</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🤖 AI 简报 <span id="ai-mode-tag"></span>
+        <span style="float:right;font-size:12px;font-weight:400;color:#666;">
+          简报对象：
+          <select id="briefing-target" onchange="regenerateBriefing()" style="padding:3px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+            <option value="">-- 先点“🚀 分析”生成数据 --</option>
+          </select>
+          <button id="copy-briefing-btn" onclick="copyBriefingText()" style="margin-left:8px;padding:3px 12px;background:white;color:#2c5c8a;border:1px solid #2c5c8a;border-radius:4px;cursor:pointer;font-size:12px;display:none;">📋 复制简报</button>
+          <button id="copy-table-btn" onclick="copyPerfTableMarkdown()" style="margin-left:4px;padding:3px 12px;background:white;color:#16a34a;border:1px solid #16a34a;border-radius:4px;cursor:pointer;font-size:12px;display:none;">📋 复制业绩表</button>
+        </span>
+      </h2>
+      <div id="ai-area" class="ai-briefing">
+        <div class="placeholder">分析完成后，AI 会根据业绩数据生成总结 / 鼓励 / 建议。<br>
+          <span style="color:#555;">选定“简报对象”后会针对选中的部门 / 团队 / 个人出简报。</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: 数据 -->
+  <div class="tab-content" id="tab-data">
+    <div class="card">
+      <h2>🗂️ 上传的全部数据</h2>
+      <div class="data-toolbar">
+        <input class="search" id="data-search" placeholder="🔍 搜索（任意字段模糊匹配）" oninput="onDataSearchInput()" />
+        <select id="data-status-filter" onchange="renderDataTable()">
+          <option value="all">全部状态</option>
+          <option value="valid">✅ 仅计入业绩（已繳費/未繳費/已承保）</option>
+          <option value="invalid">❌ 不计入业绩</option>
+        </select>
+        <span class="badge ok" id="data-badge-total">总 0 行</span>
+        <span class="badge ok" id="data-badge-valid">有效 0 行</span>
+        <span class="badge warn" id="data-badge-invalid">无效 0 行</span>
+        <span class="badge ok" id="data-badge-sales">销售 0 人</span>
+        <span class="badge warn" id="data-badge-dept">部门 0 个</span>
+      </div>
+      <div class="data-toolbar" style="margin-top:12px;">
+        <span style="font-size:12px;color:#666;">每页：</span>
+        <select id="data-page-size" onchange="setDataPageSize()" style="padding:4px 8px;font-size:12px;">
+          <option value="50">50</option>
+          <option value="100" selected>100</option>
+          <option value="200">200</option>
+          <option value="500">500</option>
+        </select>
+        <span class="badge ok" id="data-badge-page">第 1 页</span>
+        <button id="data-prev-btn" onclick="dataPrevPage()" style="padding:4px 10px;font-size:12px;">上一页</button>
+        <button id="data-next-btn" onclick="dataNextPage()" style="padding:4px 10px;font-size:12px;">下一页</button>
+      </div>
+      <div id="data-table-container" class="data-table-wrap">
+        <div class="empty-state">
+          <div class="icon">📂</div>
+          <div>还没有上传数据</div>
+          <div style="margin-top:8px;font-size:12px;">切到「📊 业绩分析」tab 上传 Excel，或点「📋 加载示例数据」</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: 目标管理 -->
+  <div class="tab-content" id="tab-target">
+    <div class="card">
+      <h2>🎯 业绩目标管理 <span style="font-size:12px;color:#888;font-weight:400;">（独立于上传数据，持久保存在浏览器）</span></h2>
+      <p style="font-size:12px;color:#666;line-height:1.6;margin-bottom:14px;">
+        • 上传新数据 <b>不会</b>清空已有目标<br>
+        • 没填目标的销售不计入完成率（业绩 0 / 目标 0 = 不参与排名）<br>
+        • 季度目标 = 月度目标 × 3
+      </p>
+      <div id="target-stats-inline" style="display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap;"></div>
+
+      <details style="background:#f9fafb;padding:10px 12px;border-radius:6px;margin-bottom:12px;">
+        <summary style="cursor:pointer;font-weight:600;color:#1a3a5c;font-size:13px;">📋 批量粘贴导入（点开）</summary>
+        <div style="font-size:12px;color:#666;line-height:1.6;margin-top:8px;">
+          格式（每行一条，<b>姓名 部门 月度目标</b> 或 只写 <b>姓名 月度目标</b>）：<br>
+          <code style="background:#fff;padding:2px 6px;border-radius:3px;">吴中平 创新业务一部 300000<br>龙燕 创新业务二部 250000<br>陈金婵 300000（部门留空）</code>
+        </div>
+        <textarea id="target-batch-input" placeholder="吴中平 创新业务一部 300000&#10;龙燕 创新业务二部 250000&#10;陈金婵 400000" rows="5"
+          style="width:100%;margin-top:8px;padding:8px;font-family:monospace;font-size:13px;border:1px solid #ddd;border-radius:4px;box-sizing:border-box;"></textarea>
+        <button onclick="batchImportTargets()" style="margin-top:8px;padding:6px 14px;background:#2c5c8a;color:white;border:none;border-radius:4px;cursor:pointer;font-size:13px;">解析并填入下表</button>
+      </details>
+
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <input id="target-add-name" placeholder="销售姓名（如：吴中平）" style="flex:1;min-width:140px;padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;" />
+        <input id="target-add-dept" placeholder="部门（可选）" style="flex:1;min-width:140px;padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;list-style:none;" />
+        <input id="target-add-val" type="number" placeholder="月度目标" min="0" step="10000" style="width:130px;padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;" />
+        <button onclick="addTargetRow()" style="padding:6px 16px;background:#1a3a5c;color:white;border:none;border-radius:4px;cursor:pointer;font-size:13px;">➕ 添加</button>
+        <button onclick="importFromExcelSales()" style="padding:6px 16px;background:white;color:#2c5c8a;border:1px solid #2c5c8a;border-radius:4px;cursor:pointer;font-size:13px;">📥 从已上传 Excel 导入新销售</button>
+      </div>
+
+      <div id="target-list-inline" style="max-height:480px;overflow-y:auto;border:1px solid #eee;border-radius:6px;"></div>
+
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="saveTargets()" style="padding:8px 20px;background:#16a34a;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;">💾 保存目标</button>
+        <button onclick="exportTargets()" style="padding:8px 16px;background:white;color:#2c5c8a;border:1px solid #2c5c8a;border-radius:6px;cursor:pointer;font-size:13px;">💾 导出 JSON</button>
+      </div>
+
+      <!-- ============== 团队目标区（#3） ============== -->
+      <div style="margin-top:28px;padding-top:18px;border-top:2px dashed #d4a843;">
+        <h2 style="font-size:16px;color:#a16207;margin-bottom:8px;padding-bottom:10px;border-bottom:2px solid #d4a843;">🏢 团队月度目标</h2>
+        <p style="font-size:12px;color:#666;line-height:1.6;margin-bottom:14px;">
+          • 输的是<b>月度目标</b>，如指定时间区间是 N 个月，总目标自动 = 月度目标 × N<br>
+          • 只有设置了团队目标的部门，才在「业绩分析」里成部门展示（售中销售走个人目标）<br>
+          • 没设团队目标的部门里 <b>若有销售设了个人目标</b>，该销售仍会单独展示
+        </p>
+        <div id="team-target-stats" style="display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap;"></div>
+        <details style="background:#fffbeb;padding:10px 12px;border-radius:6px;margin-bottom:12px;">
+          <summary style="cursor:pointer;font-weight:600;color:#a16207;font-size:13px;">📋 批量粘贴导入（点开）</summary>
+          <div style="font-size:12px;color:#666;line-height:1.6;margin-top:8px;">
+            格式（每行一条，<b>部门名&lt;Tab 或空格&gt;月度目标</b>）：<br>
+            <code style="background:#fff;padding:2px 6px;border-radius:3px;">创新业务一部	2000000<br>创新业务二部	1500000</code>
+          </div>
+          <textarea id="team-target-batch-input" placeholder="创新业务一部	2000000&#10;创新业务二部	1500000" rows="4"
+            style="width:100%;margin-top:8px;padding:8px;font-family:monospace;font-size:13px;border:1px solid #ddd;border-radius:4px;box-sizing:border-box;"></textarea>
+          <button onclick="batchImportTeamTargets()" style="margin-top:8px;padding:6px 14px;background:#a16207;color:white;border:none;border-radius:4px;cursor:pointer;font-size:13px;">解析并填入下表</button>
+        </details>
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <input id="team-target-add-name" placeholder="部门名（如：创新业务一部）" style="flex:1;min-width:200px;padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;" />
+          <input id="team-target-add-val" type="number" placeholder="月度目标" min="0" step="100000" style="width:140px;padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;" />
+          <button onclick="addTeamTargetRow()" style="padding:6px 16px;background:#a16207;color:white;border:none;border-radius:4px;cursor:pointer;font-size:13px;">➕ 添加</button>
+          <button onclick="importTeamTargetsFromExcel()" style="padding:6px 16px;background:white;color:#a16207;border:1px solid #d4a843;border-radius:4px;cursor:pointer;font-size:13px;">📥 从已上传 Excel 导入部门</button>
+        </div>
+        <div id="team-target-list-inline" style="max-height:360px;overflow-y:auto;border:1px solid #f0e8d0;border-radius:6px;"></div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button onclick="saveTeamTargets()" style="padding:8px 20px;background:#16a34a;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;">💾 保存团队目标</button>
+          <button onclick="exportTeamTargets()" style="padding:8px 16px;background:white;color:#a16207;border:1px solid #d4a843;border-radius:6px;cursor:pointer;font-size:13px;">💾 导出团队 JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- API Key 弹窗 -->
+<div class="modal-bg" id="key-modal">
+  <div class="modal">
+    <h3>🔑 配置 DeepSeek API Key</h3>
+    <p>用于调用 AI 写简报，<b>仅保存在您浏览器本地</b>（localStorage）。<br>
+    不填也能用，AI 会自动降级到预设模板。</p>
+    <input id="deepseek-key" type="password" placeholder="sk-xxxxxxxxxxxxxxxxxx" />
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeKeyModal()">取消</button>
+      <button class="btn-primary" onclick="saveKey()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 目标管理已改为 Tab 内嵌，无需弹窗 -->
+
+<script>
+  // === 状态 ===
+  let rawRows = [];            // 解析后的原始数据（带 _valid 标记）
+  let fileName = '';
+  let currentTab = 'perf';
+  let currentAnalysis = null;  // 最近一次 analyze() 的快照，给简报/明细复用
+  let currentBriefing = null;  // 最近一次 AI 简报文本，供复制
+  let currentBriefingMode = '';// 复制按钮使用：'summary' | 'table' | 'briefing'
+  let _dataSearchTimer = null;
+  function onDataSearchInput() {
+    if (_dataSearchTimer) clearTimeout(_dataSearchTimer);
+    _dataSearchTimer = setTimeout(() => { _dataCacheKey = ''; _dataPage = 1; renderDataTable(); }, 180);
+  }
+
+  // === 有效保单状态 ===
+  const VALID_STATUSES = ['已繳費', '未繳費', '已承保'];
+  function isValidStatus(s) {
+    const v = String(s || '').trim();
+    return VALID_STATUSES.some(x => v === x || v.includes(x));
+  }
+
+  // === Tab 切换 ===
+  function switchTab(name) {
+    if (currentTab === name) return;  // 同一 tab 重复点 → 不重渲染
+    currentTab = name;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + name));
+    if (name === 'data') renderDataTable();
+    if (name === 'target') { renderTargetInline(); renderTeamTargetInline(); }
+  }
+  function updateDataCount() {
+    document.getElementById('tab-data-count').textContent = rawRows.length ? `（${rawRows.length} 行）` : '';
+  }
+
+  // === Key 管理 ===
+  function openKeyModal() {
+    document.getElementById('key-modal').classList.add('show');
+    document.getElementById('deepseek-key').value = localStorage.getItem('ds_key') || '';
+  }
+  function closeKeyModal() { document.getElementById('key-modal').classList.remove('show'); }
+  function saveKey() {
+    const k = document.getElementById('deepseek-key').value.trim();
+    if (k) localStorage.setItem('ds_key', k);
+    else localStorage.removeItem('ds_key');
+    closeKeyModal();
+    setStatus('ok', k ? '✅ API Key 已保存' : '✅ 已清空（使用模板）');
+  }
+  document.getElementById('key-modal').addEventListener('click', e => {
+    if (e.target.id === 'key-modal') closeKeyModal();
+  });
+
+  // === 目标管理（Tab 内嵌） ===
+  function getSavedTargets() {
+    const raw = JSON.parse(localStorage.getItem('sales_targets_v2') || '{}');
+    // 旧格式迁移：纯数字 → {target, dept}
+    const migrated = {};
+    Object.entries(raw).forEach(([k, v]) => {
+      if (v && typeof v === 'object') migrated[k] = v;
+      else migrated[k] = { target: parseFloat(v) || 0, dept: '' };
+    });
+    return migrated;
+  }
+  function setSavedTargets(o) { localStorage.setItem('sales_targets_v2', JSON.stringify(o)); }
+  function getSavedTeamTargets() { return JSON.parse(localStorage.getItem('team_targets_v2') || '{}'); }
+  function setSavedTeamTargets(o) { localStorage.setItem('team_targets_v2', JSON.stringify(o)); }
+  // 读取时抽 target 数字
+  function _readTarget(v) {
+    if (v && typeof v === 'object') return parseFloat(v.target) || 0;
+    return parseFloat(v) || 0;
+  }
+
+  function collectTargetNames() {
+    // 优先级：已保存目标 > Excel 上传名单
+    const fromExcel = rawRows.length ? [...new Set(rawRows.map(r => String(r['BD/规划师'] || '').trim()).filter(Boolean))] : [];
+    const fromSaved = Object.keys(getSavedTargets());
+    const seen = new Set();
+    const result = [];
+    [...fromExcel, ...fromSaved].forEach(n => {
+      if (n && !seen.has(n)) { seen.add(n); result.push(n); }
+    });
+    return result;
+  }
+
+  function renderTargetInline() {
+    const names = collectTargetNames();
+    const saved = getSavedTargets();
+    const total = Object.values(saved).reduce((s, v) => s + (_readTarget(v)), 0);
+    const filledCount = names.filter(n => _readTarget(saved[n]) > 0).length;
+    document.getElementById('target-stats-inline').innerHTML = `
+      <div style="flex:1;min-width:160px;background:#f0f5fa;padding:10px 14px;border-radius:6px;border-left:4px solid #1a3a5c;">
+        <div style="font-size:12px;color:#666;">销售人数</div>
+        <div style="font-size:20px;font-weight:700;color:#1a3a5c;">${names.length} <span style="font-size:12px;color:#888;font-weight:400;">（已填 ${filledCount}）</span></div>
+      </div>
+      <div style="flex:1;min-width:160px;background:#fffbeb;padding:10px 14px;border-radius:6px;border-left:4px solid #d4a843;">
+        <div style="font-size:12px;color:#666;">月度总目标</div>
+        <div style="font-size:20px;font-weight:700;color:#a16207;">$${total.toLocaleString('zh-CN',{maximumFractionDigits:0})}</div>
+      </div>
+      <div style="flex:1;min-width:160px;background:#fef2f2;padding:10px 14px;border-radius:6px;border-left:4px solid #b91c1c;">
+        <div style="font-size:12px;color:#666;">季度总目标（×3）</div>
+        <div style="font-size:20px;font-weight:700;color:#b91c1c;">$${(total*3).toLocaleString('zh-CN',{maximumFractionDigits:0})}</div>
+      </div>
+    `;
+    const list = document.getElementById('target-list-inline');
+    if (!names.length) {
+      list.innerHTML = '<div style="padding:30px;text-align:center;color:#999;font-size:13px;">还没销售。请先在「📊 业绩分析」上传 Excel，或手动添加姓名 + 目标。</div>';
+      return;
+    }
+    // 🔄 可用部门下拉项（从已上传 Excel 提取 + 已有目标记录中的部门）
+    const deptPool = collectDeptOptions();
+    const rows = names.map(n => {
+      const t = saved[n] || { target: '', dept: '' };
+      const targetVal = t.target !== '' ? t.target : '';
+      const deptVal = t.dept || '';
+      const deptOptions = (deptVal ? `<option value="${escapeHtml(deptVal)}" selected>${escapeHtml(deptVal)}</option>` : '<option value="" disabled selected>选部门</option>')
+        + deptPool.filter(d => d !== deptVal).map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      return `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f0f0f0;">
+        <span style="flex:1;font-size:14px;color:#333;font-weight:500;">${escapeHtml(n)}</span>
+        <select data-tdept="${escapeHtml(n)}" style="flex:1;min-width:130px;max-width:170px;padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:13px;background:white;">
+          ${deptOptions}
+        </select>
+        <input type="number" data-tname="${escapeHtml(n)}" value="${targetVal}" min="0" step="10000" placeholder="月度目标"
+          style="width:140px;padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:13px;" />
+        <button onclick="removeTargetRow('${escapeHtml(n)}')" style="padding:4px 10px;background:white;border:1px solid #fca5a5;color:#dc2626;border-radius:4px;cursor:pointer;font-size:12px;">删除</button>
+      </div>`;
+    }).join('');
+    list.innerHTML = rows;
+  }
+
+  function collectDeptOptions() {
+    // Excel 里出现过的部门 + 团队目标管理里的部门
+    const fromExcel = rawRows.length ? [...new Set(rawRows.map(r => String(r['部门'] || '').trim()).filter(Boolean))] : [];
+    const fromTeam = Object.keys(getSavedTeamTargets());
+    const fromTargets = [];
+    Object.values(getSavedTargets()).forEach(t => { if (t && t.dept) fromTargets.push(t.dept); });
+    const seen = new Set();
+    const result = [];
+    [...fromExcel, ...fromTeam, ...fromTargets].forEach(d => { if (d && !seen.has(d)) { seen.add(d); result.push(d); } });
+    return result;
+  }
+
+  function addTargetRow() {
+    const name = document.getElementById('target-add-name').value.trim();
+    const val = parseFloat(document.getElementById('target-add-val').value) || 0;
+    const dept = document.getElementById('target-add-dept') ? document.getElementById('target-add-dept').value.trim() : '';
+    if (!name) { alert('请输入销售姓名'); return; }
+    const saved = getSavedTargets();
+    saved[name] = { target: val > 0 ? val : 300000, dept };
+    setSavedTargets(saved);
+    document.getElementById('target-add-name').value = '';
+    document.getElementById('target-add-val').value = '';
+    if (document.getElementById('target-add-dept')) document.getElementById('target-add-dept').value = '';
+    renderTargetInline();
+  }
+  function removeTargetRow(name) {
+    if (!confirm('删除「' + name + '」的目标？')) return;
+    const saved = getSavedTargets();
+    delete saved[name];
+    setSavedTargets(saved);
+    renderTargetInline();
+  }
+  function batchImportTargets() {
+    const text = document.getElementById('target-batch-input').value;
+    if (!text.trim()) { alert('粘贴内容为空'); return; }
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    const saved = getSavedTargets();
+    let added = 0, updated = 0, skipped = 0;
+    lines.forEach(line => {
+      const trimmed = line.trim();
+      // 解析顺序：姓名 部门 目标 或 姓名 目标（部门可空）
+      const m3 = trimmed.match(/^(\S+)\s+(\S+)\s+([\d,]+(?:\.\d+)?)\s*$/);
+      const m2 = trimmed.match(/^(\S+)\s+([\d,]+(?:\.\d+)?)\s*$/);
+      let name, dept = '', val = 0;
+      if (m3) { name = m3[1]; dept = m3[2]; val = parseFloat(m3[3].replace(/,/g, '')) || 0; }
+      else if (m2) { name = m2[1]; val = parseFloat(m2[2].replace(/,/g, '')) || 0; }
+      else { skipped++; return; }
+      if (saved[name]) updated++; else added++;
+      saved[name] = { target: val, dept };
+    });
+    setSavedTargets(saved);
+    document.getElementById('target-batch-input').value = '';
+    renderTargetInline();
+    alert(`✅ 批量导入完成：新增 ${added}、更新 ${updated}${skipped ? '、跳过 ' + skipped + ' 行无效' : ''}`);
+  }
+  function importFromExcelSales() {
+    if (!rawRows.length) { alert('还没有上传 Excel。'); return; }
+    const salesSet = [...new Set(rawRows.map(r => String(r['BD/规划师'] || '').trim()).filter(Boolean))];
+    const saved = getSavedTargets();
+    let added = 0;
+    salesSet.forEach(n => {
+      if (saved[n] === undefined || _readTarget(saved[n]) === 0) {
+        const deptRow = rawRows.find(r => String(r['BD/规划师'] || '').trim() === n);
+        const dept = deptRow ? String(deptRow['部门'] || '').trim() : '';
+        saved[n] = { target: 300000, dept };
+        added++;
+      } else if (typeof saved[n] === 'object' && !saved[n].dept) {
+        const deptRow = rawRows.find(r => String(r['BD/规划师'] || '').trim() === n);
+        if (deptRow) saved[n].dept = String(deptRow['部门'] || '').trim();
+      }
+    });
+    setSavedTargets(saved);
+    renderTargetInline();
+    alert(`✅ 从 Excel 导入完成：新增/补齐 ${added} 个销售（默认 300000 + 自动识别部门）`);
+  }
+  function exportTargets() {
+    const saved = getSavedTargets();
+    const blob = new Blob([JSON.stringify(saved, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `sales_targets_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+
+  // === 团队目标管理 ===
+  function collectTeamTargetNames() {
+    const fromExcel = rawRows.length ? [...new Set(rawRows.map(r => String(r['部门'] || '').trim()).filter(Boolean))] : [];
+    const fromSaved = Object.keys(getSavedTeamTargets());
+    const seen = new Set();
+    const result = [];
+    [...fromExcel, ...fromSaved].forEach(n => { if (n && !seen.has(n)) { seen.add(n); result.push(n); } });
+    return result;
+  }
+
+  function renderTeamTargetInline() {
+    const names = collectTeamTargetNames();
+    const saved = getSavedTeamTargets();
+    const total = Object.values(saved).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+    const filled = names.filter(n => saved[n] && saved[n] > 0).length;
+    document.getElementById('team-target-stats').innerHTML = `
+      <div style="flex:1;min-width:160px;background:#fffbeb;padding:10px 14px;border-radius:6px;border-left:4px solid #a16207;">
+        <div style="font-size:12px;color:#666;">部门数</div>
+        <div style="font-size:20px;font-weight:700;color:#a16207;">${names.length} <span style="font-size:12px;color:#888;font-weight:400;">（已填 ${filled}）</span></div>
+      </div>
+      <div style="flex:1;min-width:160px;background:#fef3c7;padding:10px 14px;border-radius:6px;border-left:4px solid #d4a843;">
+        <div style="font-size:12px;color:#666;">总月度团队目标</div>
+        <div style="font-size:20px;font-weight:700;color:#a16207;">$${total.toLocaleString('zh-CN',{maximumFractionDigits:0})}</div>
+      </div>
+    `;
+    const list = document.getElementById('team-target-list-inline');
+    if (!names.length) {
+      list.innerHTML = '<div style="padding:30px;text-align:center;color:#999;font-size:13px;">还没部门。请先在「📊 业绩分析」上传含「部门」列的 Excel，或手动添加。</div>';
+      return;
+    }
+    list.innerHTML = names.map(n => {
+      const v = saved[n] !== undefined ? saved[n] : '';
+      const hasExcel = rawRows.length && [...new Set(rawRows.map(r => String(r['部门'] || '').trim()))].includes(n);
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #f0e8d0;">
+        <span style="flex:1;font-size:14px;color:#333;">${escapeHtml(n)}${hasExcel ? ' <span style="font-size:10px;background:#dbeafe;color:#1e40af;padding:1px 6px;border-radius:8px;margin-left:6px;">从 Excel</span>' : ''}</span>
+        <input type="number" data-teamname="${escapeHtml(n)}" value="${v}" min="0" step="100000"
+          style="width:140px;padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:13px;" />
+        <button onclick="removeTeamTargetRow('${escapeHtml(n)}')" style="padding:4px 10px;background:white;border:1px solid #fca5a5;color:#dc2626;border-radius:4px;cursor:pointer;font-size:12px;">删除</button>
+      </div>`;
+    }).join('');
+  }
+
+  function addTeamTargetRow() {
+    const name = document.getElementById('team-target-add-name').value.trim();
+    const val = parseFloat(document.getElementById('team-target-add-val').value) || 0;
+    if (!name) { alert('请输入部门名'); return; }
+    const saved = getSavedTeamTargets();
+    saved[name] = val > 0 ? val : 1000000;
+    setSavedTeamTargets(saved);
+    document.getElementById('team-target-add-name').value = '';
+    document.getElementById('team-target-add-val').value = '';
+    renderTeamTargetInline();
+  }
+  function removeTeamTargetRow(name) {
+    if (!confirm('删除「' + name + '」的团队目标？')) return;
+    const saved = getSavedTeamTargets();
+    delete saved[name];
+    setSavedTeamTargets(saved);
+    renderTeamTargetInline();
+  }
+  function batchImportTeamTargets() {
+    const text = document.getElementById('team-target-batch-input').value;
+    if (!text.trim()) { alert('扌贴内容为空'); return; }
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    const saved = getSavedTeamTargets();
+    let added = 0, updated = 0, skipped = 0;
+    lines.forEach(line => {
+      const m = line.trim().match(/^(.+?)\s+([\d,]+(?:\.\d+)?)\s*$/);
+      if (!m) { skipped++; return; }
+      saved[m[1].trim()] = parseFloat(m[2].replace(/,/g, '')) || 0;
+      added++;
+    });
+    setSavedTeamTargets(saved);
+    document.getElementById('team-target-batch-input').value = '';
+    renderTeamTargetInline();
+    alert(`✅ 批量导入完成：${added} 条${skipped ? '（跳过 ' + skipped + ' 行无效）' : ''}`);
+  }
+  function importTeamTargetsFromExcel() {
+    if (!rawRows.length) { alert('还没有上传 Excel。'); return; }
+    const deptSet = [...new Set(rawRows.map(r => String(r['部门'] || '').trim()).filter(Boolean))];
+    const saved = getSavedTeamTargets();
+    let added = 0;
+    deptSet.forEach(n => { if (saved[n] === undefined) { saved[n] = 1000000; added++; } });
+    setSavedTeamTargets(saved);
+    renderTeamTargetInline();
+    alert(`✅ 从 Excel 导入完成：新增 ${added} 个部门（未填的默认 1,000,000）`);
+  }
+  function saveTeamTargets() {
+    const saved = getSavedTeamTargets();
+    document.querySelectorAll('#team-target-list-inline input[data-teamname]').forEach(inp => {
+      const name = inp.getAttribute('data-teamname');
+      const v = parseFloat(inp.value);
+      if (v && v > 0) saved[name] = v;
+      else if (v === 0 || isNaN(v)) delete saved[name];
+    });
+    setSavedTeamTargets(saved);
+    renderTeamTargetInline();
+    alert('✅ 团队目标已保存');
+  }
+  function exportTeamTargets() {
+    const saved = getSavedTeamTargets();
+    const blob = new Blob([JSON.stringify(saved, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `team_targets_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+  function saveTargets() {
+    const saved = getSavedTargets();
+    document.querySelectorAll('#target-list-inline input[data-tname]').forEach(inp => {
+      const name = inp.getAttribute('data-tname');
+      const deptSel = document.querySelector(`#target-list-inline select[data-tdept="${'${CSS.escape(name)}'}"]`) ||
+                      document.querySelector(`#target-list-inline select[data-tdept="${name}"]`);
+      const dept = deptSel ? deptSel.value : (saved[name] && saved[name].dept) || '';
+      const v = parseFloat(inp.value);
+      if (v && v > 0) saved[name] = { target: v, dept };
+      else delete saved[name];
+    });
+    setSavedTargets(saved);
+    renderTargetInline();
+    alert('✅ 目标已保存');
+  }
+  function clearAllData() {
+    if (!confirm('确定要清空所有上传数据和目标吗？此操作不可撤销。')) return;
+    rawRows = [];
+    fileName = '';
+    currentAnalysis = null;
+    localStorage.removeItem('sales_targets_v2');
+    localStorage.removeItem('team_targets_v2');
+    document.getElementById('upload-text').innerHTML = '点击或拖拽上传（需含列：投保日期、BD/规划师、保单状态、折标业绩、部门）';
+    document.getElementById('upload-area').classList.remove('loaded');
+    document.getElementById('perf-area').innerHTML = `<div class="empty-state"><div class="icon">📊</div><div>上传 Excel + 选起始 / 结束日期 + 点「🚀 分析」</div></div>`;
+    document.getElementById('ai-area').innerHTML = `<div class="placeholder">请先上传数据。</div>`;
+    updateDataCount();
+    setStatus('ok', '✅ 已清空所有数据 & 目标');
+  }
+
+  function setStatus(type, msg) {
+    const el = document.getElementById('status');
+    el.className = 'status-msg ' + type;
+    el.textContent = msg;
+  }
+
+  // === 文件上传 ===
+  document.getElementById('file-input').addEventListener('change', e => handleFile(e.target.files[0]));
+  ['dragover','drop'].forEach(ev => {
+    document.getElementById('upload-area').addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+  });
+  document.getElementById('upload-area').addEventListener('drop', e => {
+    const f = e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+
+  function handleFile(file) {
+    if (!file) return;
+    setStatus('loading', '⏳ 正在解析 ' + file.name + '...');
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        onDataLoaded(rows, file.name);
+      } catch (err) {
+        setStatus('err', '❌ 解析失败：' + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function onDataLoaded(rows, filename) {
+    if (!rows.length) {
+      setStatus('err', '❌ 文件为空');
+      return;
+    }
+    fileName = filename;
+    // 给每行打上 _valid 标记 + 把 Excel 序列号日期转成 YYYY-MM-DD
+    rawRows = rows.map(r => ({ ...r, _valid: isValidStatus(r['保单状态']) }));
+    normalizeAllDateCells();
+    const validCount = rawRows.filter(r => r._valid).length;
+    const salesSet = new Set(rawRows.map(r => String(r['BD/规划师'] || '').trim()).filter(Boolean));
+    const deptSet = new Set(rawRows.map(r => String(r['部门'] || '').trim()).filter(Boolean));
+
+    // 提示
+    const statusMsg = `✅ ${filename}（${rawRows.length} 行 / 有效 ${validCount} 行 / ${salesSet.size} 个销售 / ${deptSet.size} 个部门）`;
+    document.getElementById('upload-text').innerHTML = statusMsg;
+    document.getElementById('upload-area').classList.add('loaded');
+    updateDataCount();
+    if (currentTab === 'data') renderDataTable();
+    setStatus('ok', statusMsg + ' · 切到「🗂️ 数据」tab 可核对每行字段');
+  }
+
+  // === 把所有疑似日期列（数字 40000-60000 且列名含"日期/月/日"）转成 YYYY-MM-DD ===
+  function normalizeAllDateCells() {
+    if (!rawRows.length) return;
+    const keys = Object.keys(rawRows[0]);
+    // 检测每个 key 是否是日期列
+    const dateKeys = keys.filter(k => {
+      if (k === '_valid') return false;
+      // 列名启发式
+      if (/日期|月|日|时间|投保/.test(k)) return true;
+      // 数据启发式：采样前 5 行，若都是 40000-60000 数字，判定为日期
+      const sample = rawRows.slice(0, 8).map(r => r[k]).filter(v => v !== '' && v !== null && v !== undefined);
+      if (sample.length < 3) return false;
+      const allNum = sample.every(v => typeof v === 'number' && v >= 30000 && v <= 80000);
+      return allNum;
+    });
+    dateKeys.forEach(k => {
+      rawRows.forEach(r => {
+        if (r[k] === '' || r[k] === null || r[k] === undefined) return;
+        const v = r[k];
+        // 数字：Excel 序列号
+        if (typeof v === 'number') {
+          const d = XLSX.SSF.parse_date_code(v);
+          if (d) {
+            r[k] = `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+            return;
+          }
+        }
+        // 字符串：解析一下
+        const s = String(v).trim();
+        if (/^\d{5,6}$/.test(s)) {
+          // 纯数字串（如 "45047"）
+          const n = parseInt(s, 10);
+          const d = XLSX.SSF.parse_date_code(n);
+          if (d) {
+            r[k] = `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+            return;
+          }
+        }
+        // 已是 YYYY-MM-DD 之类，跳过；其它格式留给 normalizeDate
+        const iso = normalizeDate(s);
+        if (iso) r[k] = iso;
+      });
+    });
+    if (dateKeys.length) {
+      console.log('[日期] 自动格式化列：', dateKeys.join(', '));
+    }
+  }
+
+  // === 数据 tab：渲染原始表（带分页）===
+  let _dataPage = 1;
+  let _dataPageSize = 100;
+  let _dataCacheKey = '';
+  let _dataCacheRows = null;
+  function setDataPageSize() {
+    _dataPageSize = parseInt(document.getElementById('data-page-size').value) || 100;
+    _dataPage = 1;
+    renderDataTable();
+  }
+  function dataPrevPage() { if (_dataPage > 1) { _dataPage--; renderDataTable(); } }
+  function dataNextPage() { _dataPage++; renderDataTable(); }
+  function renderDataTable() {
+    const container = document.getElementById('data-table-container');
+    if (!rawRows.length) {
+      container.innerHTML = `<div class="empty-state"><div class="icon">📂</div><div>还没有上传数据</div><div style="margin-top:8px;font-size:12px;">切到「📊 业绩分析」tab 上传 Excel，或点「📋 加载示例数据」</div></div>`;
+      ['data-badge-total','data-badge-valid','data-badge-invalid','data-badge-sales','data-badge-dept'].forEach(id => {
+        document.getElementById(id).textContent = id === 'data-badge-total' ? '总 0 行' : id === 'data-badge-valid' ? '有效 0 行' : id === 'data-badge-invalid' ? '无效 0 行' : id === 'data-badge-sales' ? '销售 0 人' : '部门 0 个';
+      });
+      return;
+    }
+
+    // 统计 badge
+    const validCount = rawRows.filter(r => r._valid).length;
+    const invalidCount = rawRows.length - validCount;
+    const salesSet = new Set(rawRows.map(r => String(r['BD/规划师'] || '').trim()).filter(Boolean));
+    const deptSet = new Set(rawRows.map(r => String(r['部门'] || '').trim()).filter(Boolean));
+    document.getElementById('data-badge-total').textContent = `总 ${rawRows.length} 行`;
+    document.getElementById('data-badge-valid').textContent = `有效 ${validCount} 行`;
+    document.getElementById('data-badge-invalid').textContent = `无效 ${invalidCount} 行`;
+    document.getElementById('data-badge-sales').textContent = `销售 ${salesSet.size} 人`;
+    document.getElementById('data-badge-dept').textContent = `部门 ${deptSet.size} 个`;
+
+    // 过滤（过滤结果缓存到上次 query 不变）
+    const search = (document.getElementById('data-search').value || '').toLowerCase().trim();
+    const statusFilter = document.getElementById('data-status-filter').value;
+    const cacheKey = `${search}__${statusFilter}`;
+    let rows;
+    if (_dataCacheKey === cacheKey && _dataCacheRows) {
+      rows = _dataCacheRows;
+    } else {
+      rows = rawRows;
+      if (statusFilter === 'valid') rows = rows.filter(r => r._valid);
+      if (statusFilter === 'invalid') rows = rows.filter(r => !r._valid);
+      if (search) rows = rows.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(search)));
+      _dataCacheKey = cacheKey;
+      _dataCacheRows = rows;
+    }
+    if (search || statusFilter !== 'all') _dataPage = 1;  // 搜索/过滤时回到第1页
+
+    // 分页
+    const totalPages = Math.max(1, Math.ceil(rows.length / _dataPageSize));
+    if (_dataPage > totalPages) _dataPage = totalPages;
+    const startIdx = (_dataPage - 1) * _dataPageSize;
+    const pageRows = rows.slice(startIdx, startIdx + _dataPageSize);
+    document.getElementById('data-badge-page').textContent = `第 ${_dataPage}/${totalPages} 页 (${rows.length} 行)`;
+
+    // 列：第一列 = 序号 + 有效性标记
+    const cols = Object.keys(rawRows[0]).filter(k => k !== '_valid');
+    let html = `<table class="data-table"><thead><tr>
+      <th style="min-width:60px;">#</th>
+      <th style="min-width:80px;">是否计入业绩</th>
+      ${cols.map(c => `<th>${escapeHtml(c)}<span class="col-key">${escapeHtml(c)}</span></th>`).join('')}
+    </tr></thead><tbody>`;
+    pageRows.forEach((r, i) => {
+      html += `<tr class="${r._valid ? '' : 'row-invalid'}">
+        <td>${startIdx + i + 1}</td>
+        <td><span class="status-pill ${r._valid ? 'valid' : 'invalid'}">${r._valid ? '✅ 计入' : '— 不计'}</span></td>
+        ${cols.map(c => `<td>${escapeHtml(r[c] !== undefined ? r[c] : '')}</td>`).join('')}
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    if (!rows.length) {
+      html = `<div class="empty-state"><div class="icon">🔍</div><div>没有符合条件的行</div></div>`;
+    }
+    container.innerHTML = html;
+  }
+
+  function normalizeDate(v) {
+    if (!v) return null;
+    // Excel date (number) → JS Date
+    if (typeof v === 'number') {
+      // Excel epoch starts 1899-12-30
+      const d = XLSX.SSF.parse_date_code(v);
+      if (d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+    }
+    const s = String(v).trim();
+    // 2026-04-15 / 2026/4/15 / 2026年4月15日
+    let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    m = s.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日?/);
+    if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    // 尝试 Date 解析
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    return null;
+  }
+
+  // === 示例数据 ===
+  function loadDemoData() {
+    rawRows = [
+      // 创新业务一部
+      { '序号': 1, '投保月': '2026-02', '投保日期': '2026-02-15', '保单号': 'P001', '投保人': '张A', '受保人': '张A', '保司': 'AIA', '产品名称': 'Vitality', '折标业绩': 56714.29, '保单状态': '已承保', 'BD/规划师': '李雪', '部门': '创新业务一部', '缴费期间类型': '20年缴' },
+      { '序号': 2, '投保月': '2026-02', '投保日期': '2026-02-20', '保单号': 'P002', '保司': 'PRU', '产品名称': 'PRUlife', '折标业绩': 18904.76, '保单状态': '已承保', 'BD/规划师': '李雪', '部门': '创新业务一部' },
+      { '序号': 3, '投保月': '2026-03', '投保日期': '2026-03-08', '保司': 'AIA', '产品名称': 'Vitality', '折标业绩': 57500, '保单状态': '已繳費', 'BD/规划师': '李雪', '部门': '创新业务一部' },
+      { '序号': 4, '投保月': '2026-04', '投保日期': '2026-04-12', '保司': 'MANU', '产品名称': 'PRUlife', '折标业绩': 115000, '保单状态': '已承保', 'BD/规划师': '李雪', '部门': '创新业务一部' },
+      { '序号': 5, '投保月': '2026-02', '投保日期': '2026-02-05', '保司': 'AIA', '产品名称': 'Vitality', '折标业绩': 89000, '保单状态': '已繳費', 'BD/规划师': '陈昊', '部门': '创新业务一部' },
+      { '序号': 6, '投保月': '2026-03', '投保日期': '2026-03-15', '保司': 'PRU', '产品名称': 'PRUlife', '折标业绩': 42000, '保单状态': '未繳費', 'BD/规划师': '陈昊', '部门': '创新业务一部' },
+      { '序号': 7, '投保月': '2026-03', '投保日期': '2026-03-22', '保司': 'AIA', '产品名称': 'Vitality', '折标业绩': 138000, '保单状态': '已承保', 'BD/规划师': '陈昊', '部门': '创新业务一部' },
+      { '序号': 8, '投保月': '2026-04', '投保日期': '2026-04-08', '保司': 'MANU', '产品名称': 'PRUlife', '折标业绩': 265000, '保单状态': '已承保', 'BD/规划师': '陈昊', '部门': '创新业务一部' },
+      // 创新业务二部
+      { '序号': 9, '投保月': '2026-02', '投保日期': '2026-02-18', '保司': 'PRU', '产品名称': 'PRUlife', '折标业绩': 33500, '保单状态': '已繳費', 'BD/规划师': '王敏', '部门': '创新业务二部' },
+      { '序号': 10, '投保月': '2026-03', '投保日期': '2026-03-10', '保司': 'AIA', '产品名称': 'Vitality', '折标业绩': 68200, '保单状态': '已承保', 'BD/规划师': '王敏', '部门': '创新业务二部' },
+      { '序号': 11, '投保月': '2026-04', '投保日期': '2026-04-05', '保司': 'AIA', '产品名称': 'Vitality', '折标业绩': 95800, '保单状态': '已繳費', 'BD/规划师': '王敏', '部门': '创新业务二部' },
+      { '序号': 12, '投保月': '2026-04', '投保日期': '2026-04-18', '保司': 'MANU', '产品名称': 'PRUlife', '折标业绩': 41000, '保单状态': '已承保', 'BD/规划师': '王敏', '部门': '创新业务二部' },
+      { '序号': 13, '投保月': '2026-02', '投保日期': '2026-02-25', '保司': 'PRU', '产品名称': 'PRUlife', '折标业绩': 165000, '保单状态': '已承保', 'BD/规划师': '赵磊', '部门': '创新业务二部' },
+      { '序号': 14, '投保月': '2026-04', '投保日期': '2026-04-22', '保司': 'AIA', '产品名称': 'Vitality', '折标业绩': 220000, '保单状态': '已繳費', 'BD/规划师': '赵磊', '部门': '创新业务二部' },
+      // 无效数据（验证过滤）
+      { '序号': 15, '投保月': '2026-03', '投保日期': '2026-03-12', '保司': 'AIA', '产品名称': 'Vitality', '折标业绩': 30000, '保单状态': '已退保', 'BD/规划师': '李雪', '部门': '创新业务一部' },
+      { '序号': 16, '投保月': '2026-02', '投保日期': '2026-02-28', '保司': 'AIA', '产品名称': 'Vitality', '折标业绩': 50000, '保单状态': '已失效', 'BD/规划师': '陈昊', '部门': '创新业务一部' },
+    ].map(r => ({ ...r, _valid: isValidStatus(r['保单状态']) }));
+    fileName = 'demo';
+    const salesSet = new Set(rawRows.map(r => r['BD/规划师']).filter(Boolean));
+    const deptSet = new Set(rawRows.map(r => r['部门']).filter(Boolean));
+    document.getElementById('upload-text').innerHTML = `✅ 示例数据已加载（${rawRows.length} 行 / ${salesSet.size} 个销售 / ${deptSet.size} 个部门）`;
+    document.getElementById('upload-area').classList.add('loaded');
+    // 默认目标（不覆盖已存在的）
+    const saved = getSavedTargets();
+    if (saved['李雪'] === undefined) saved['李雪'] = 300000;
+    if (saved['陈昊'] === undefined) saved['陈昊'] = 500000;
+    if (saved['王敏'] === undefined) saved['王敏'] = 250000;
+    if (saved['赵磊'] === undefined) saved['赵磊'] = 400000;
+    setSavedTargets(saved);
+    updateDataCount();
+    if (currentTab === 'data') renderDataTable();
+    setStatus('ok', '✅ 示例数据已加载 + 4 个销售默认目标已写入');
+  }
+
+  // === 分析 ===
+  function analyze() {
+    if (!rawRows.length) {
+      setStatus('err', '❌ 请先上传 Excel 或加载示例数据');
+      return;
+    }
+    const start = document.getElementById('f-start').value;
+    const end = document.getElementById('f-end').value;
+    if (!start || !end) { setStatus('err', '❌ 请选起始 / 结束日期'); return; }
+    if (start > end) { setStatus('err', '❌ 起始日期不能晚于结束日期'); return; }
+
+    // 列存在性检查
+    const sample = rawRows[0];
+    const needCols = {
+      '投保日期': ['投保日期', '投保日'],
+      'BD/规划师': ['BD/规划师', 'BD', '规划师'],
+      '保单状态': ['保单状态', '状态'],
+      '折标业绩': ['折标业绩', '业绩', '标保'],
+      '部门': ['部门'],
+    };
+    const cols = {};
+    for (const [k, candidates] of Object.entries(needCols)) {
+      cols[k] = findCol(sample, candidates);
+    }
+    const missing = Object.entries(cols).filter(([k, v]) => !v).map(([k]) => k);
+    if (missing.length) {
+      setStatus('err', '❌ 缺少必要列：' + missing.join('、'));
+      return;
+    }
+
+    // 按"投保日期"过滤 + 有效状态
+    const filtered = rawRows.filter(r => {
+      if (!r._valid) return false;  // 只看有效状态
+      const date = normalizeDate(r[cols['投保日期']]);
+      if (!date) return false;
+      // 顺带把 _normDate 附上行上，供 #4 月度明细用
+      r._normDate = date;
+      return date >= start && date <= end;
+    });
+
+    if (!filtered.length) {
+      setStatus('err', '❌ 该日期区间内没有有效保单（已繳費/未繳費/已承保）');
+      return;
+    }
+
+    // 统计月数
+    const months = monthDiff(start, end) + 1;
+
+    // 个人目标、团队目标
+    const targets = getSavedTargets();      // 兼容两个格式：值是数字 或 {target, dept}
+    const teamTargets = getSavedTeamTargets();
+
+    // 工具：提取目标的 value 和 dept
+    const _readTarget = (v) => {
+      if (v && typeof v === 'object') return { target: parseFloat(v.target) || 0, dept: v.dept || '' };
+      return { target: parseFloat(v) || 0, dept: '' };
+    };
+
+    // 先把上传数据里的"部门→销售"映射起来
+    const excelDeptMap = {};  // { salesName: dept }
+    filtered.forEach(r => {
+      const name = String(r[cols['BD/规划师']] || '').trim();
+      const dept = String(r[cols['部门']] || '').trim();
+      if (name && dept && !excelDeptMap[name]) excelDeptMap[name] = dept;
+    });
+    // 销售所在部门 = Excel 优先 > 目标管理里的 dept > 默认占位
+    const resolveDept = (name) => excelDeptMap[name] || _readTarget(targets[name]).dept || '（未分部门）';
+
+    // #4：目标管理里销售名字 → 部门决定下来，准备追加到 grouped
+    const targetSalesToAdd = [];
+    Object.keys(targets).forEach(name => {
+      const t = _readTarget(targets[name]);
+      if (t.target > 0 && !filtered.some(r => String(r[cols['BD/规划师']] || '').trim() === name)) {
+        // 表里没有他，但目标管理里有他 → 强制入表（折标 0）
+        const dept = resolveDept(name);
+        targetSalesToAdd.push({ name, dept, biz: 0, isGhost: true });
+      }
+    });
+
+    // 按【部门 → 销售】聚合
+    const grouped = {};
+    filtered.forEach(r => {
+      const dept = String(r[cols['部门']] || '（未填部门）').trim() || '（未填部门）';
+      const name = String(r[cols['BD/规划师']] || '').trim();
+      if (!name) return;
+      const biz = parseFloat(r[cols['折标业绩']]) || 0;
+      if (!grouped[dept]) grouped[dept] = { sales: {}, totalBiz: 0, totalTarget: 0 };
+      if (!grouped[dept].sales[name]) grouped[dept].sales[name] = { biz: 0, target: 0 };
+      grouped[dept].sales[name].biz += biz;
+      grouped[dept].totalBiz += biz;
+    });
+
+    // #4：追加目标管理里有但 Excel 里没有的销售（折标 0）
+    targetSalesToAdd.forEach(({ name, dept, biz }) => {
+      if (!grouped[dept]) grouped[dept] = { sales: {}, totalBiz: 0, totalTarget: 0 };
+      if (!grouped[dept].sales[name]) {
+        grouped[dept].sales[name] = { biz, target: 0, _ghost: true };
+      }
+    });
+
+    // #3+#6：过滤 逻辑：
+    //   (a) 部门【有团队目标】→ 部门展示，该部门里【所有人】都进表（完成率按团队）
+    //   (b) 部门【无团队目标】→ 只有【有个人目标】的销售进入该部门组（完成率按个人）
+    //   (c) 部门里若全无任何有效销售 → 整个部门不展示
+    //   #4：（b） 补充：「_ghost」标记的在目标管理里有个人目标的也是有效销售，要保留
+    Object.keys(grouped).forEach(dept => {
+      const g = grouped[dept];
+      const deptTeamTarget = parseFloat(teamTargets[dept]) || 0;
+      g.deptTeamTarget = deptTeamTarget;
+      g.hasTeamTarget = deptTeamTarget > 0;
+      Object.keys(g.sales).forEach(name => {
+        const t = _readTarget(targets[name]);
+        const monthly = t.target;
+        g.sales[name].target = monthly * months;
+        g.sales[name].hasPersonalTarget = monthly > 0;
+      });
+      if (g.hasTeamTarget) {
+        // (a) 有团队目标 → 部门合计目标用团队目标
+        g.totalTarget = deptTeamTarget * months;
+      } else {
+        // (b) 无团队目标 → 只保留【有个人目标】的销售；部门合计目标 = 个人目标之和
+        const kept = {};
+        Object.entries(g.sales).forEach(([n, s]) => { if (s.hasPersonalTarget || s._ghost) kept[n] = s; });
+        g.sales = kept;
+        g.totalTarget = Object.values(g.sales).reduce((a, s) => a + s.target, 0);
+      }
+      const tp = g.totalTarget > 0 ? (g.totalBiz / g.totalTarget * 100) : 0;
+      g.totalPct = tp;
+    });
+    // (c) 过滤完全空的部门
+    Object.keys(grouped).forEach(d => {
+      if (Object.keys(grouped[d].sales).length === 0) delete grouped[d];
+    });
+
+    // 部门排序：按总计完成率降序 + 给每个部门设 deptName（个人简报用）
+    Object.keys(grouped).forEach(d => grouped[d].deptName = d);
+    const deptOrder = Object.keys(grouped).sort((a, b) => grouped[b].totalPct - grouped[a].totalPct);
+
+    if (!deptOrder.length) {
+      document.getElementById('perf-area').innerHTML = `<div class="empty-state"><div class="icon">🎯</div><div>这些销售在「目标管理」里都没找到目标。</div><div style="margin-top:8px;font-size:12px;">请先去「🎯 目标管理」tab 给相关销售或团队设置目标。</div></div>`;
+      document.getElementById('ai-area').innerHTML = '<div class="placeholder">没有可分析的目标</div>';
+      setStatus('err', '❌ 当前筛选后没有匹配的销售/团队');
+      return;
+    }
+
+    // 保存当前分析状态给明细/简报/重渲用
+    currentAnalysis = { grouped, deptOrder, months, start, end, cols, targets, teamTargets, filteredRows: filtered };
+
+    // 渲染
+    renderDeptPerf(grouped, deptOrder, months, start, end);
+    document.getElementById('perf-title').innerHTML = `<span style="font-size:13px;color:#666;font-weight:normal;">· ${start} 至 ${end} · 共 ${months} 个月 · ${filtered.length} 单计入 · ${deptOrder.length} 个部门</span>`;
+
+    // 默认渲染部门整体简报；下拉框变动由 updateBriefingTarget() 重渲染
+    updateBriefingTarget();
+    setStatus('ok', `✅ 分析完成：${filtered.length} 单有效保单 · ${deptOrder.length} 个部门 · ${Object.values(grouped).reduce((a, g) => a + Object.keys(g.sales).length, 0)} 人`);
+  }
+
+  function monthDiff(start, end) {
+    const [sy, sm] = start.split('-').map(Number);
+    const [ey, em] = end.split('-').map(Number);
+    return (ey - sy) * 12 + (em - sm);
+  }
+
+  function findCol(row, candidates) {
+    const keys = Object.keys(row);
+    for (const c of candidates) {
+      const k = keys.find(kk => kk === c || kk.includes(c) || c.includes(kk));
+      if (k) return k;
+    }
+    return null;
+  }
+
+  // === 等级：0%-30% D, 30%-60% C, 60%-100% B, 100%-200% A, 200%+ S ===
+  function getGrade(biz, target) {
+    if (!target || target <= 0) return { letter: '—', cls: 'none' };
+    const p = biz / target * 100;
+    if (p >= 200) return { letter: 'S', cls: 'S' };
+    if (p >= 100) return { letter: 'A', cls: 'A' };
+    if (p >= 60)  return { letter: 'B', cls: 'B' };
+    if (p >= 30)  return { letter: 'C', cls: 'C' };
+    return { letter: 'D', cls: 'D' };
+  }
+
+  // === 渲染按部门分组的业绩表 ===
+  function renderDeptPerf(grouped, deptOrder, months, start, end) {
+    const fmt = (n) => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pctText = (b, t) => t > 0 ? (b / t * 100).toFixed(2) + '%' : '—';
+    const progCls = (p) => p >= 80 ? 'high' : p >= 50 ? 'mid' : 'low';
+
+    let html = '';
+    deptOrder.forEach((dept, deptIdx) => {
+      const g = grouped[dept];
+      // 部门内销售排序：按完成率降序
+      const salesInDept = Object.entries(g.sales).sort((a, b) => {
+        const pa = a[1].target > 0 ? a[1].biz / a[1].target : 0;
+        const pb = b[1].target > 0 ? b[1].biz / b[1].target : 0;
+        return pb - pa;
+      });
+
+      html += `<div class="dept-group">
+        <div class="dept-group-header">
+          <div>
+            <span class="rank">第 ${deptIdx + 1} 名</span>
+            <span class="name" style="margin-left:8px;">📊 ${escapeHtml(dept)}</span>
+          </div>
+          <div class="summary">
+            ${salesInDept.length} 人 · 总业绩 $${fmt(g.totalBiz)} · 总目标 $${fmt(g.totalTarget)} · 完成率 ${pctText(g.totalBiz, g.totalTarget)}
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:50px;">排名</th>
+              <th>姓名</th>
+              <th style="width:160px;">折标业绩（USD）</th>
+              <th style="width:160px;">业绩目标（USD）</th>
+              <th style="width:160px;">完成率</th>
+              <th style="width:70px;">等级</th>
+              <th style="width:110px;">月度</th>
+            </tr>
+          </thead>
+          <tbody>`;
+      salesInDept.forEach(([name, s], idx) => {
+        const p = s.target > 0 ? (s.biz / s.target * 100) : 0;
+        const medalCls = idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'gray';
+        const medalText = idx + 1;
+        const progBgCls = progCls(p);
+        const grade = getGrade(s.biz, s.target);
+        const rowKey = `${dept}__${name}`;
+        html += `<tr>
+          <td><span class="rank-medal ${medalCls}">${medalText}</span></td>
+          <td><strong>${escapeHtml(name)}</strong></td>
+          <td>${fmt(s.biz)}</td>
+          <td>${fmt(s.target)}</td>
+          <td>
+            <div>${p.toFixed(2)}%</div>
+            <div class="progress-bar"><div class="progress-fill ${progBgCls}" style="width:${Math.min(p, 100)}%"></div></div>
+          </td>
+          <td><span class="grade-tag ${grade.cls}">${grade.letter}</span></td>
+          <td><a class="month-detail-toggle" onclick="toggleMonthDetail('${escapeHtml(rowKey)}')">📅 月度</a></td>
+        </tr>
+        <tr id="detail-${escapeHtml(rowKey)}" style="display:none;"><td colspan="7"><div class="month-detail" id="mdetail-${escapeHtml(rowKey)}"></div></td></tr>`;
+      });
+      html += `</tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">总计</td>
+              <td>${fmt(g.totalBiz)}</td>
+              <td>${fmt(g.totalTarget)}</td>
+              <td colspan="3">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-size:16px;">${pctText(g.totalBiz, g.totalTarget)}</span>
+                  <div class="progress-bar" style="flex:1;background:rgba(255,255,255,0.2);">
+                    <div class="progress-fill ${progCls(g.totalPct)}" style="width:${Math.min(g.totalPct, 100)}%"></div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="9" style="padding:0;background:#fafbfc;">
+                <a class="month-detail-toggle" onclick="toggleDeptMonthDetail('${escapeHtml(dept)}')" style="display:block;padding:8px 14px;font-size:13px;color:#2c5c8a;text-decoration:none;">
+                  📅 部门月度明细 <span style="font-size:11px;color:#888;">（该部门按月看总业绩/总目标/完成率/等级）</span>
+                </a>
+                <div id="dept-detail-${escapeHtml(dept)}" style="display:none;"></div>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>`;
+    });
+
+    if (!deptOrder.length) {
+      html = `<div class="empty-state"><div class="icon">📊</div><div>该日期区间内没有有效保单（已繳費/未繳費/已承保）</div></div>`;
+    }
+    document.getElementById('perf-area').innerHTML = html;
+
+  }
+
+  // === 个人月度明细展开/收起 ===
+  function toggleMonthDetail(rowKey) {
+    const detailRow = document.getElementById('detail-' + rowKey);
+    if (!detailRow) return;
+    const isOpen = detailRow.style.display !== 'none';
+    if (isOpen) { detailRow.style.display = 'none'; return; }
+    detailRow.style.display = '';
+    if (!detailRow.dataset.rendered) {
+      renderMonthDetail(rowKey);
+      detailRow.dataset.rendered = '1';
+    }
+  }
+
+  function renderMonthDetail(rowKey) {
+    const [dept, ...rest] = rowKey.split('__');
+    const name = rest.join('__');
+    const container = document.getElementById('mdetail-' + rowKey);
+    if (!container || !currentAnalysis) return;
+    const months = currentAnalysis.months;
+    const monthlyTarget = _readTarget(currentAnalysis.targets[name]) || 0;
+    const personRows = (currentAnalysis.filteredRows || []).filter(r =>
+      String(r['BD/规划师']).trim() === name &&
+      String(r['部门'] || '').trim() === dept
+    );
+    // 按月聚合折标
+    const byMonth = {};
+    personRows.forEach(r => {
+      const d = r._normDate || normalizeDate(r[currentAnalysis.cols['投保日期']]);
+      if (!d) return;
+      const ym = d.slice(0, 7);
+      const biz = parseFloat(r[currentAnalysis.cols['折标业绩']]) || 0;
+      if (!byMonth[ym]) byMonth[ym] = { biz: 0, count: 0 };
+      byMonth[ym].biz += biz;
+      byMonth[ym].count += 1;
+    });
+    const periodMonths = genPeriodMonths(currentAnalysis.start, currentAnalysis.end);
+    if (!periodMonths.length && !Object.keys(byMonth).length) {
+      container.innerHTML = '<div style="font-size:12px;color:#999;padding:6px;">该销售此期间无有效保单</div>';
+      return;
+    }
+    const allMonths = [...new Set([...periodMonths, ...Object.keys(byMonth)])].sort();
+    const fmt = (n) => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let html = `<table class="month-detail-table"><thead><tr>
+      <th style="width:90px;">月份</th>
+      <th>折标业绩</th>
+      <th>月度目标</th>
+      <th>完成率</th>
+      <th style="width:64px;">等级</th>
+    </tr></thead><tbody>`;
+    let totalBiz = 0;
+    allMonths.forEach(ym => {
+      const m = byMonth[ym] || { biz: 0, count: 0 };
+      totalBiz += m.biz;
+      const pct = monthlyTarget > 0 ? (m.biz / monthlyTarget * 100) : 0;
+      const g = getGrade(m.biz, monthlyTarget);
+      html += `<tr>
+        <td><strong>${ym}</strong>${m.count ? ` <span style="font-size:10px;color:#888;">${m.count}单</span>` : ''}</td>
+        <td>${fmt(m.biz)}</td>
+        <td>${monthlyTarget > 0 ? fmt(monthlyTarget) : '<span style="color:#999;">—</span>'}</td>
+        <td>${monthlyTarget > 0 ? pct.toFixed(2) + '%' : '<span style="color:#999;">—</span>'}</td>
+        <td>${monthlyTarget > 0 ? `<span class="grade-tag ${g.cls}" style="font-size:11px;padding:2px 6px;min-width:20px;">${g.letter}</span>` : '—'}</td>
+      </tr>`;
+    });
+    const grandTarget = monthlyTarget * allMonths.length;
+    const grandPct = grandTarget > 0 ? (totalBiz / grandTarget * 100) : 0;
+    const grandGrade = getGrade(totalBiz, grandTarget);
+    html += `</tbody><tfoot><tr>
+      <td>期间汇总</td>
+      <td>${fmt(totalBiz)}</td>
+      <td>${fmt(grandTarget)}</td>
+      <td>${grandTarget > 0 ? grandPct.toFixed(2) + '%' : '—'}</td>
+      <td>${grandTarget > 0 ? `<span class="grade-tag ${grandGrade.cls}" style="font-size:11px;padding:2px 6px;min-width:20px;">${grandGrade.letter}</span>` : '—'}</td>
+    </tr></tfoot></table>`;
+    container.innerHTML = html;
+  }
+
+  // 生成 [start..end] 区间内的月份数组 (YYYY-MM)
+  function genPeriodMonths(start, end) {
+    if (!start || !end) return [];
+    const [sy, sm] = start.split('-').map(Number);
+    const [ey, em] = end.split('-').map(Number);
+    const arr = [];
+    let y = sy, m = sm;
+    while (y < ey || (y === ey && m <= em)) {
+      arr.push(`${y}-${String(m).padStart(2,'0')}`);
+      m++; if (m > 12) { m = 1; y++; }
+      if (arr.length > 36) break;
+    }
+    return arr;
+  }
+
+  // === 部门月度明细 ===
+  function toggleDeptMonthDetail(dept) {
+    const wrap = document.getElementById('dept-detail-' + dept);
+    if (!wrap) return;
+    const isOpen = wrap.style.display !== 'none';
+    if (isOpen) { wrap.style.display = 'none'; return; }
+    wrap.style.display = '';
+    if (!wrap.dataset.rendered) {
+      renderDeptMonthDetail(dept);
+      wrap.dataset.rendered = '1';
+    }
+  }
+
+  function renderDeptMonthDetail(dept) {
+    if (!currentAnalysis) return;
+    const wrap = document.getElementById('dept-detail-' + dept);
+    if (!wrap) return;
+    const g = currentAnalysis.grouped[dept];
+    if (!g) return;
+    const fmt = (n) => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    // 部门月目标：有团队目标 → 团队月度目标；否则 = 队员月度目标之和 / 月数
+    const monthlyTarget = g.hasTeamTarget
+      ? (g.deptTeamTarget || 0)
+      : (g.totalTarget / Math.max(currentAnalysis.months, 1));
+    // 按月聚合该部门的折标 + 其他
+    const byMonth = {};
+    currentAnalysis.filteredRows.forEach(r => {
+      if (String(r['部门'] || '').trim() !== dept) return;
+      const d = r._normDate;
+      if (!d) return;
+      const ym = d.slice(0, 7);
+      const biz = parseFloat(r[currentAnalysis.cols['折标业绩']]) || 0;
+      if (!byMonth[ym]) byMonth[ym] = { biz: 0, count: 0 };
+      byMonth[ym].biz += biz;
+      byMonth[ym].count += 1;
+    });
+    const periodMonths = genPeriodMonths(currentAnalysis.start, currentAnalysis.end);
+    const allMonths = [...new Set([...periodMonths, ...Object.keys(byMonth)])].sort();
+    if (!allMonths.length) {
+      wrap.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:#999;">该部门期间内无数据</div>';
+      return;
+    }
+    let html = `<table class="month-detail-table" style="margin:6px 14px 14px;"><thead><tr>
+      <th style="width:90px;">月份</th><th>折标业绩</th><th>月度目标</th><th>完成率</th><th style="width:64px;">等级</th>
+    </tr></thead><tbody>`;
+    let totalBiz = 0;
+    allMonths.forEach(ym => {
+      const biz = (byMonth[ym] && byMonth[ym].biz) || 0;
+      totalBiz += biz;
+      const pct = monthlyTarget > 0 ? (biz / monthlyTarget * 100) : 0;
+      const grade = getGrade(biz, monthlyTarget);
+      html += `<tr>
+        <td><strong>${ym}</strong>${(byMonth[ym] && byMonth[ym].count) ? ` <span style="font-size:10px;color:#888;">${byMonth[ym].count}单</span>` : ''}</td>
+        <td>${fmt(biz)}</td>
+        <td>${monthlyTarget > 0 ? fmt(monthlyTarget) : '<span style="color:#999;">—</span>'}</td>
+        <td>${monthlyTarget > 0 ? pct.toFixed(2) + '%' : '<span style="color:#999;">—</span>'}</td>
+        <td>${monthlyTarget > 0 ? `<span class="grade-tag ${grade.cls}" style="font-size:11px;padding:2px 6px;min-width:20px;">${grade.letter}</span>` : '—'}</td>
+      </tr>`;
+    });
+    const grandTarget = monthlyTarget * allMonths.length;
+    const grandPct = grandTarget > 0 ? (totalBiz / grandTarget * 100) : 0;
+    const grandGrade = getGrade(totalBiz, grandTarget);
+    html += `</tbody><tfoot><tr>
+      <td>期间汇总</td>
+      <td>${fmt(totalBiz)}</td>
+      <td>${fmt(grandTarget)}</td>
+      <td>${grandTarget > 0 ? grandPct.toFixed(2) + '%' : '—'}</td>
+      <td>${grandTarget > 0 ? `<span class="grade-tag ${grandGrade.cls}" style="font-size:11px;padding:2px 6px;min-width:20px;">${grandGrade.letter}</span>` : '—'}</td>
+    </tr></tfoot></table>`;
+    // 顶部加一句汇总提示
+    const tag = g.hasTeamTarget ? '（按团队月度目标）' : '（按成员个人目标平均）';
+    wrap.innerHTML = `<div style="padding:8px 14px 4px;font-size:12px;color:#666;">部门月度明细 ${tag}</div>` + html;
+  }
+
+  function formatMonth(m) {
+    const [y, mm] = m.split('-');
+    return `${parseInt(mm)}月`;
+  }
+
+  // === AI 简报调度：填充下拉框选项 ===
+  function updateBriefingTarget() {
+    const sel = document.getElementById('briefing-target');
+    if (!currentAnalysis) {
+      sel.innerHTML = '<option value="">-- 先点“🚀 分析”生成数据 --</option>';
+      return;
+    }
+    const { grouped, deptOrder } = currentAnalysis;
+    let opts = `<option value="overall">📊 部门整体（${deptOrder.length} 个部门）</option>`;
+    deptOrder.forEach((dept, idx) => {
+      const g = grouped[dept];
+      const tag = g.hasTeamTarget ? '🏢 团队' : '👥 个人聚合';
+      const encDept = encodeURIComponent(dept);
+      opts += `<option value="dept:${encDept}">${tag} · ${escapeHtml(dept)}（${Object.keys(g.sales).length} 人）</option>`;
+      Object.keys(g.sales).forEach(name => {
+        const encName = encodeURIComponent(name);
+        opts += `<option value="person:${encDept}::${encName}">👤 ${escapeHtml(name)}（${escapeHtml(dept)}）</option>`;
+      });
+    });
+    sel.innerHTML = opts;
+    // 默认选第一个完整数据，若上次有选过保持
+    if (!sel.dataset.last) sel.value = 'overall';
+    else if ([...sel.options].some(o => o.value === sel.dataset.last)) sel.value = sel.dataset.last;
+    else sel.value = 'overall';
+    regenerateBriefing();
+  }
+
+  async function regenerateBriefing() {
+    if (!currentAnalysis) return;
+    const sel = document.getElementById('briefing-target');
+    const val = sel.value;
+    sel.dataset.last = val;
+    document.getElementById('copy-briefing-btn').style.display = 'inline-block';
+    document.getElementById('copy-table-btn').style.display = 'inline-block';
+    document.getElementById('ai-area').innerHTML = '<div class="placeholder">⏳ AI 正在生成简报...</div>';
+    const { grouped, deptOrder, months, start, end } = currentAnalysis;
+    let data = null, targetLabel = '';
+    try {
+      if (val === 'overall') {
+        // 只在首页点 regenerateBriefing 才跑全量
+        data = await generateOverviewBriefing(grouped, deptOrder, months, start, end);
+        targetLabel = `部门整体（${deptOrder.length} 个部门）`;
+      } else if (val.startsWith('dept:')) {
+        const dept = decodeURIComponent(val.slice(5));
+        data = await generateDeptBriefing(grouped[dept], dept, months, start, end);
+        targetLabel = `部门 · ${dept}`;
+      } else if (val.startsWith('person:')) {
+        // 格式: person:<dept>::<name>
+        const body = val.slice(7);
+        const sepIdx = body.indexOf('::');
+        const encDept = sepIdx === -1 ? '' : body.slice(0, sepIdx);
+        const encName = sepIdx === -1 ? '' : body.slice(sepIdx + 2);
+        const realDept = decodeURIComponent(encDept);
+        const realName = decodeURIComponent(encName);
+        data = await generatePersonBriefing(grouped[realDept], realName, months, start, end);
+        targetLabel = realName;
+      }
+    } catch (e) {
+      console.warn('AI brief failed:', e);
+      data = { summary: '❌ 简报生成失败，错误：' + (e.message || e), encourage: '', tips: ['请重试或检查 DeepSeek API Key'] };
+    }
+    if (!data || typeof data !== 'object') {
+      data = { summary: '— 无数据 —', encourage: '', tips: [] };
+    }
+    renderBriefing({ ...data, targetLabel });
+  }
+
+  // === AI 简报（部门整体） ===
+  async function generateOverviewBriefing(grouped, deptOrder, months, start, end) {
+    const overview = deptOrder.map((dept, idx) => {
+      const g = grouped[dept];
+      const salesArr = Object.entries(g.sales).map(([n, s]) => ({
+        name: n,
+        biz: s.biz,
+        target: s.target,
+        pct: s.target > 0 ? +(((s.biz) / s.target) * 100).toFixed(1) : null
+      })).sort((a, b) => (b.pct || -1) - (a.pct || -1));
+      return {
+        rank: idx + 1, dept,
+        totalBiz: g.totalBiz,
+        totalTarget: g.totalTarget,
+        totalPct: g.totalTarget > 0 ? +((g.totalBiz / g.totalTarget) * 100).toFixed(1) : 0,
+        hasTeamTarget: g.hasTeamTarget,
+        salesCount: salesArr.length,
+        top: salesArr[0],
+        bottom: salesArr[salesArr.length - 1],
+        allSales: salesArr,
+      };
+    });
+    const overall = overview.reduce((acc, o) => ({
+      totalBiz: acc.totalBiz + o.totalBiz,
+      totalTarget: acc.totalTarget + o.totalTarget,
+    }), { totalBiz: 0, totalTarget: 0 });
+    const overallPct = overall.totalTarget > 0 ? (overall.totalBiz / overall.totalTarget * 100).toFixed(1) : '0';
+
+    let data;
+    let mode = 'template';
+    try {
+      data = await callDeepSeekOverview(overview, overall, overallPct, months, start, end);
+      mode = 'DeepSeek';
+    } catch (e) {
+      data = templateOverviewBriefing(overview, overall, overallPct, months, start, end);
+    }
+    data.mode = mode;
+    // 部门排名概览卡片
+    renderBriefing._overview = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:14px;">
+      ${overview.map(o => {
+        const cls = o.totalPct >= 80 ? '#16a34a' : o.totalPct >= 50 ? '#d4a843' : '#dc2626';
+        return `<div style="background:white;padding:10px 14px;border-radius:6px;border-left:4px solid ${cls};">
+          <div style="font-size:12px;color:#888;">第 ${o.rank} 名 · ${escapeHtml(o.dept)} · ${o.hasTeamTarget ? '团队目标' : '个人聚合'}</div>
+          <div style="font-size:18px;font-weight:700;color:${cls};">${o.totalPct.toFixed(1)}%</div>
+          <div style="font-size:11px;color:#666;">$${o.totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})}/$${o.totalTarget.toLocaleString('zh-CN',{maximumFractionDigits:0})}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+    return data;
+  }
+
+  // === AI 简报（单个部门 / 团队） ===
+  async function generateDeptBriefing(g, dept, months, start, end) {
+    const salesArr = Object.entries(g.sales).map(([n, s]) => ({
+      name: n,
+      biz: s.biz,
+      target: s.target,
+      pct: s.target > 0 ? +(((s.biz) / s.target) * 100).toFixed(1) : null
+    })).sort((a, b) => (b.pct || -1) - (a.pct || -1));
+    const totalBiz = g.totalBiz;
+    const overallPct = g.totalTarget > 0 ? (totalBiz / g.totalTarget * 100).toFixed(1) : '0';
+    let data, mode = 'DeepSeek';
+    try {
+      const detail = salesArr.map((s, i) =>
+        `${i+1}. ${s.name} 业绩 $${s.biz.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 目标 $${s.target.toLocaleString('zh-CN',{maximumFractionDigits:0})} = ${s.pct ?? '?'}%`
+      ).join('\n');
+      data = await callDeepSeekScoped({
+        scope: '部门',
+        name: dept,
+        months, start, end,
+        overall: `总业绩 $${totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 总目标 $${g.totalTarget.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 完成率 ${overallPct}%${g.hasTeamTarget ? '（按团队目标计算）' : '（按个人目标聚合）'}`,
+        detail,
+      });
+    } catch (e) {
+      data = templateScopedBriefing({ scope: '部门', name: dept, salesArr, totalBiz, totalTarget: g.totalTarget, overallPct, hasTeamTarget: g.hasTeamTarget });
+      mode = 'template';
+    }
+    data.mode = mode;
+    renderBriefing._overview = `<div style="background:white;padding:12px 16px;border-radius:6px;margin-bottom:14px;border-left:4px solid #2c5c8a;">
+      <div style="font-size:12px;color:#888;">${g.hasTeamTarget ? '🏢 团队目标' : '👥 个人聚合'} · ${escapeHtml(dept)}</div>
+      <div style="font-size:18px;font-weight:700;color:#1a3a5c;">完成率 ${overallPct}%</div>
+      <div style="font-size:11px;color:#666;">总业绩 $${totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 总目标 $${g.totalTarget.toLocaleString('zh-CN',{maximumFractionDigits:0})}</div>
+    </div>`;
+    return data;
+  }
+
+  // === AI 简报（单个人） ===
+  async function generatePersonBriefing(g, name, months, start, end) {
+    const s = g.sales[name];
+    if (!s) return { summary: '无数据', encourage: '', tips: [] };
+    const totalBiz = s.biz;
+    const overallPct = s.target > 0 ? (totalBiz / s.target * 100).toFixed(1) : '—';
+    // 月度明细
+    const personRows = (currentAnalysis.filteredRows || []).filter(r =>
+      String(r['BD/规划师']).trim() === name &&
+      String(r['部门'] || '').trim() === g.deptName
+    );
+    const byMonth = {};
+    const cols = currentAnalysis.cols;
+    personRows.forEach(r => {
+      const d = r._normDate || normalizeDate(r[cols['投保日期']]);
+      if (!d) return;
+      const ym = d.slice(0, 7);
+      const biz = parseFloat(r[cols['折标业绩']]) || 0;
+      const key = r[cols['保司']] || '？';
+      const prod = r[cols['产品名称']] || '';
+      if (!byMonth[ym]) byMonth[ym] = { biz: 0, count: 0, products: {} };
+      byMonth[ym].biz += biz;
+      byMonth[ym].count += 1;
+      const pkey = `${key}·${prod}`;
+      byMonth[ym].products[pkey] = (byMonth[ym].products[pkey] || 0) + biz;
+    });
+    const monthLines = Object.keys(byMonth).sort().map(ym => {
+      const m = byMonth[ym];
+      const top = Object.entries(m.products).sort((a,b) => b[1]-a[1])[0];
+      return `${ym}: 业绩 $${m.biz.toLocaleString('zh-CN',{maximumFractionDigits:0})} (${m.count}单，拳头产品 ${top ? top[0]+' $'+top[1].toLocaleString('zh-CN',{maximumFractionDigits:0}) : '—'})`;
+    }).join('\n');
+    let data, mode = 'DeepSeek';
+    try {
+      data = await callDeepSeekScoped({
+        scope: '个人',
+        name,
+        months, start, end,
+        overall: `总业绩 $${s.biz.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 总目标 $${s.target.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 完成率 ${overallPct}%`,
+        detail: monthLines || '本月无明细数据',
+      });
+    } catch (e) {
+      const grade = getGrade(totalBiz, s.target);
+      const monthList = Object.keys(byMonth).sort();
+      data = templateScopedBriefing({ scope: '个人', name, salesArr: [{ name, biz: totalBiz, target: s.target, pct: s.target > 0 ? +overallPct : null, monthCount: monthList.length, grade: grade.letter }], totalBiz, totalTarget: s.target, overallPct, hasTeamTarget: false });
+      mode = 'template';
+    }
+    data.mode = mode;
+    const g2 = getGrade(totalBiz, s.target);
+    renderBriefing._overview = `<div style="background:white;padding:12px 16px;border-radius:6px;margin-bottom:14px;border-left:4px solid #2c5c8a;display:flex;align-items:center;gap:12px;">
+      <div style="flex:1;">
+        <div style="font-size:12px;color:#888;">👤 个人 · ${escapeHtml(name)}</div>
+        <div style="font-size:18px;font-weight:700;color:#1a3a5c;">完成率 ${overallPct}%</div>
+        <div style="font-size:11px;color:#666;">总业绩 $${totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 总目标 $${s.target.toLocaleString('zh-CN',{maximumFractionDigits:0})}</div>
+      </div>
+      <span class="grade-tag ${g2.cls}" style="font-size:20px;min-width:48px;padding:8px 14px;">${g2.letter}</span>
+    </div>`;
+    return data;
+  }
+
+  // === 通用 DeepSeek 调用（个人/部门都接这个） ===
+  async function callDeepSeekScoped({ scope, name, months, start, end, overall, detail }) {
+    const key = localStorage.getItem('ds_key');
+    if (!key) throw new Error('no key');
+    const prompt = `你是水滴创新业务部销售运营专家。\n分析范围：${scope}「${name}」\n期间：${start} 至 ${end}（共 ${months} 个月）。\n\n总体：\n${overall}\n\n明细：\n${detail}\n\n请用 JSON 输出（中文，250-350 字）：\n{"summary":"现状总结（2-3 句）","encourage":"一段鼓励语","tips":["建议 1","建议 2","建议 3"]}`;
+    const r = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        messages: [
+          { role: 'system', content: '你是销售运营专家，输出严格 JSON。' },
+          { role: 'user', content: prompt }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.7
+      })
+    });
+    if (!r.ok) throw new Error('API ' + r.status);
+    const j = await r.json();
+    return JSON.parse(j.choices[0].message.content);
+  }
+
+  // === 个人/部门 模板兑底 ===
+  function templateScopedBriefing({ scope, name, salesArr, totalBiz, totalTarget, overallPct, hasTeamTarget }) {
+    const pct = parseFloat(overallPct) || 0;
+    let summaryTpl, encourageTpl, tips;
+    if (pct >= 80) {
+      summaryTpl = `「${name}」${scope === '个人' ? '' : ''}期间内总折标业绩 $${totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})}，完成率 ${overallPct}%，节奏领先。`;
+      encourageTpl = `超额达成是实力也是自律。在这个阶段保持手感、避免「冲状态」是重点；多花点精力稳固客户关系，复利会在后面显现。`;
+      tips = [
+        ...(salesArr[0] && salesArr[0].name !== name ? [`复制「${salesArr[0].name}」的打法：他的 TOP 单客是怎么促成的？拆成 3 个动作复刻`] : []),
+        `重点跟进现有在谈客户转化，尤其是同保司老客户升级 2 单`,
+        `达成都容易但要慎始慎终——后续 1-2 个月选 2-3 个社交活动拓新保单`
+      ];
+    } else if (pct >= 50) {
+      summaryTpl = `「${name}」期间内总业绩 $${totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})}，完成率 ${overallPct}%，节奏稳健。`;
+      encourageTpl = `过半是个不错的状态。剩余时间冲一冲，会让这笔业绩从「合格」变成「亮眼」。`;
+      tips = [
+        ...(salesArr[0] && salesArr[0].name !== name ? [`取经「${salesArr[0].name}」：他在过去 3 个月签单的客户类型是否有可借鉴的？`] : []),
+        `调出在谈客户清单，还差的那部分从高可能性客户实现突破`,
+        `下周规划 “3 客 3 保单” 逆推节奏，己达成都也客拉一拉同事`
+      ];
+    } else {
+      summaryTpl = `「${name}」期间内总业绩 $${totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})}，完成率 ${overallPct}%，低于目标。`;
+      encourageTpl = `阶段并不代表结果。接下来重点是动态调整：取现门口、最快路径是在谈客户拉单。同样还需要一个 leader 身份同事的决胜支持。`;
+      tips = [
+        `本周档位盘点「在谈」清单，选出 3 单高可能成单，连跟 3 天，专注重心在「推」而不是「访」`,
+        `与 leader 同访 1-2 位重点客户，外势助推出单`,
+        `产品重检：是否过度集中于某保司？拓展不同保司的重潜产品设计`
+      ];
+    }
+    return { summary: summaryTpl, encourage: encourageTpl, tips };
+  }
+
+  async function callDeepSeekOverview(overview, overall, overallPct, months, start, end) {
+    const key = localStorage.getItem('ds_key');
+    if (!key) throw new Error('no key');
+    const deptSummary = overview.map(o => {
+      const top = o.top ? `${o.top.name}（${o.top.biz.toLocaleString('zh-CN',{maximumFractionDigits:0})}/${o.top.target.toLocaleString('zh-CN',{maximumFractionDigits:0})} = ${o.top.pct ?? '?'}%）` : '无';
+      const bottom = o.bottom && o.bottom !== o.top ? `${o.bottom.name}（${o.bottom.biz.toLocaleString('zh-CN',{maximumFractionDigits:0})}/${o.bottom.target.toLocaleString('zh-CN',{maximumFractionDigits:0})} = ${o.bottom.pct ?? '?'}%）` : '—';
+      return `${o.rank}. ${o.dept}（${o.salesCount}人）总计 $${o.totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 目标 $${o.totalTarget.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 完成率 ${o.totalPct}%\n   最高: ${top}\n   最低: ${bottom}`;
+    }).join('\n');
+    const prompt = `你是水滴创新业务部销售运营专家。期间：${start} 至 ${end}（共 ${months} 个月）。\n\n` +
+      `全期间整体：折标业绩 $${overall.totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 总目标 $${overall.totalTarget.toLocaleString('zh-CN',{maximumFractionDigits:0})} / 完成率 ${overallPct}%\n\n` +
+      `各部门表现（按完成率降序）：\n${deptSummary}\n\n` +
+      `请用 JSON 输出（中文，250-350 字）：\n` +
+      `{"summary":"现状总结（2-3 句，点出整体节奏 + 最好/最弱部门）","encourage":"一段鼓励（针对整体节奏，给 leader 看）","tips":["建议 1（针对最弱部门）","建议 2（针对最强部门可推广的经验）","建议 3（横向协同建议）"]}`;
+    const r = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        messages: [
+          { role: 'system', content: '你是销售运营专家，输出严格 JSON。' },
+          { role: 'user', content: prompt }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.7
+      })
+    });
+    if (!r.ok) throw new Error('API ' + r.status);
+    const j = await r.json();
+    return JSON.parse(j.choices[0].message.content);
+  }
+
+  function templateOverviewBriefing(overview, overall, overallPct, months, start, end) {
+    const pct = parseFloat(overallPct);
+    const topDept = overview[0];
+    const bottomDept = overview[overview.length - 1];
+    let summaryTpl, encourageTpl;
+    if (pct >= 80) {
+      summaryTpl = `${start} 至 ${end} 整体折标业绩 $${overall.totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})}，完成率 ${overallPct}%，整体冲刺节奏明显。\n${topDept.dept} 以 ${topDept.totalPct}% 领跑；${bottomDept.dept} 以 ${bottomDept.totalPct}% 偏弱。`;
+      encourageTpl = `${overview.length} 个部门已经进入冲刺状态。最强部门树起了标杆，其他部门看到了可达成的天花板。\n继续咬住，季度冠军就在眼前。`;
+      var tips = [
+        `${bottomDept.dept}：集中诊断 ${bottomDept.bottom.name} 的卡点（客户来源/产品偏好/跟进节奏），leader 介入陪访 3 天`,
+        `把 ${topDept.dept} 的成功经验抽成 3 条具体动作，跨部门分享会一次说透`,
+        `整体节奏稳：下周锁定前 20% 高产客户做「第二张保单」触达`
+      ];
+    } else if (pct >= 50) {
+      summaryTpl = `${start} 至 ${end} 整体折标业绩 $${overall.totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})}，完成率 ${overallPct}%，节奏稳健但仍有空间。\n${topDept.dept} 跑在前面；${bottomDept.dept} 落后较多，需要拉一把。`;
+      encourageTpl = `整体过半，目标在望。部门间差距已经出现，正是 leader 抓协同的好时机。\n把最强部门的「打法」拆解出来，其他部门照着学。`;
+      tips = [
+        `${bottomDept.dept}：与 ${topDept.dept} 结对帮扶 2 周，每周 1 次跨部门案例复盘`,
+        `${topDept.dept} 经验萃取：他们的 TOP 销售靠什么签下来？拆出 3 个动作给其他部门`,
+        `整体：未来 ${months === 3 ? 1 : Math.ceil(months/3)} 个月是关键窗口，重点跟进「在谈」客户转签率`
+      ];
+    } else {
+      summaryTpl = `${start} 至 ${end} 整体折标业绩 $${overall.totalBiz.toLocaleString('zh-CN',{maximumFractionDigits:0})}，完成率 ${overallPct}%，整体落后于目标。\n${topDept.dept} 仍正增长；${bottomDept.dept} 压力最大。`;
+      encourageTpl = `阶段落后不代表结局落后。现在最重要的是把每个部门的「在谈」客户全过一遍，转化率哪怕提 10 个点，结果都会不一样。`;
+      tips = [
+        `${bottomDept.dept}：leader 亲自盘点每位销售的「在谈」客户清单，3 天内出「下周必签 5 单」计划`,
+        `横向：${topDept.dept} 派 TOP 销售跨部门陪访，1 带 1 跑通「约访→见面→方案」标准动作`,
+        `整体：重新对齐月度目标分解，看是否存在目标设定过高、需调整的情况`
+      ];
+    }
+    return { summary: summaryTpl, encourage: encourageTpl, tips };
+  }
+
+  function renderBriefing(data) {
+    document.getElementById('ai-mode-tag').innerHTML =
+      `<span class="mode-tag ${data.mode === 'DeepSeek' ? 'deepseek' : 'template'}">${data.mode === 'DeepSeek' ? '🤖 DeepSeek' : '📝 模板'}</span> ` +
+      (data.targetLabel ? `<span class="mode-tag" style="background:#dbeafe;color:#1e40af;">范围：${escapeHtml(data.targetLabel)}</span>` : '');
+    const overviewHTML = (typeof renderBriefing._overview !== 'undefined') ? renderBriefing._overview : '';
+    document.getElementById('ai-area').innerHTML = `
+      ${overviewHTML}
+      <div class="summary">${escapeHtml(data.summary)}</div>
+      <div class="encourage">${escapeHtml(data.encourage)}</div>
+      <div class="tips-title">💡 3 条具体建议</div>
+      <ul class="tips">
+        ${data.tips.map(t => `<li>${escapeHtml(t)}</li>`).join('')}
+      </ul>
+    `;
+    currentBriefing = data;
+    renderBriefing._overview = '';
+  }
+
+  // === 复制简报/业绩表为 Markdown/纯文本 ===
+  async function copyBriefingText() {
+    if (!currentBriefing) return;
+    const d = currentBriefing;
+    const lines = [];
+    lines.push(`【AI 业绩简报】${d.targetLabel || ''}`);
+    lines.push('生成模式：' + (d.mode || ''));
+    lines.push('');
+    lines.push('📊 现状总结');
+    lines.push(d.summary);
+    lines.push('');
+    lines.push('💪 鼓励');
+    lines.push(d.encourage);
+    lines.push('');
+    lines.push('💡 具体建议');
+    (d.tips || []).forEach((t, i) => lines.push(`${i+1}. ${t}`));
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      flashCopyBtn('copy-briefing-btn', '✅ 已复制');
+    } catch (e) {
+      fallbackCopy(text);
+      flashCopyBtn('copy-briefing-btn', '✅ 已复制');
+    }
+  }
+
+  function copyPerfTableMarkdown() {
+    if (!currentAnalysis) return;
+    const { grouped, deptOrder, months, start, end } = currentAnalysis;
+    const sel = document.getElementById('briefing-target');
+    const val = sel.value;
+    let lines = [`# 业绩表（${start} 至 ${end} · ${months} 个月）`, ''];
+    if (val === 'overall') {
+      lines.push('| 部门 | 总业绩(USD) | 总目标(USD) | 完成率 | 等级 |');
+      lines.push('|---|---:|---:|---:|:---:|');
+      deptOrder.forEach(dept => {
+        const g = grouped[dept];
+        const pct = g.totalTarget > 0 ? (g.totalBiz / g.totalTarget * 100) : 0;
+        const grade = getGrade(g.totalBiz, g.totalTarget);
+        lines.push(`| ${dept} | ${g.totalBiz.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})} | ${g.totalTarget.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})} | ${pct.toFixed(2)}% | ${grade.letter} |`);
+      });
+    } else if (val.startsWith('dept:')) {
+      const dept = val.slice(5);
+      const g = grouped[dept];
+      lines.push(`## ${dept}${g.hasTeamTarget ? '（团队目标）' : '（个人聚合）'}`, '');
+      lines.push('| 排名 | 姓名 | 折标业绩 | 业绩目标 | 完成率 | 等级 |');
+      lines.push('|---:|---|---:|---:|---:|:---:|');
+      const arr = Object.entries(g.sales).sort((a,b) => {
+        const pa = a[1].target > 0 ? a[1].biz/a[1].target : 0;
+        const pb = b[1].target > 0 ? b[1].biz/b[1].target : 0;
+        return pb - pa;
+      });
+      arr.forEach(([n, s], i) => {
+        const pct = s.target > 0 ? (s.biz / s.target * 100) : 0;
+        const grade = getGrade(s.biz, s.target);
+        lines.push(`| ${i+1} | ${n} | ${s.biz.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})} | ${s.target.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})} | ${pct.toFixed(2)}% | ${grade.letter} |`);
+      });
+    } else if (val.startsWith('person:')) {
+      // person:<encDept>::<encName>
+      const body = val.slice(7);
+      const sepIdx = body.indexOf('::');
+      const dept = decodeURIComponent(sepIdx === -1 ? '' : body.slice(0, sepIdx));
+      const name = decodeURIComponent(sepIdx === -1 ? '' : body.slice(sepIdx + 2));
+      const s = grouped[dept] && grouped[dept].sales[name];
+      const total = s ? s.biz : 0;
+      const pct = s && s.target > 0 ? (total / s.target * 100) : 0;
+      const grade = s ? getGrade(total, s.target) : { letter: '—' };
+      lines.push(`## ${name}（${dept}）`, '');
+      if (s) {
+        lines.push(`- 折标业绩：$${s.biz.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}`);
+        lines.push(`- 业绩目标：$${s.target.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}`);
+        lines.push(`- 完成率：${pct.toFixed(2)}%`);
+        lines.push(`- 等级：${grade.letter}`);
+      } else {
+        lines.push(`- 未找到该销售数据`);
+      }
+    }
+    const md = lines.join('\n');
+    try {
+      navigator.clipboard.writeText(md);
+      flashCopyBtn('copy-table-btn', '✅ Markdown 已复制');
+    } catch (e) {
+      fallbackCopy(md);
+      flashCopyBtn('copy-table-btn', '✅ Markdown 已复制');
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function flashCopyBtn(id, msg) {
+    const btn = document.getElementById(id);
+    const orig = btn.textContent;
+    btn.textContent = msg;
+    btn.disabled = true;
+    setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 1500);
+  }
+
+  // === 工具 ===
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+</script>
+</body>
+</html>
